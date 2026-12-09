@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>متابعة الخدمة والمخدومين</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#eef2f3;--card:#fff;--ink:#16303a;--mute:#5d737c;--line:#d5dfe2;--pri:#14505c;--onpri:#fff;--warn:#b7791f;--warnbg:#fbf1dc;--danger:#b4372f;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1b20;--card:#172a31;--ink:#e6f0f2;--mute:#92a9b1;--line:#27404a;--pri:#4fb3c4;--onpri:#08262c;--warn:#e8b64f;--warnbg:#3a2f14;--danger:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.7 Tajawal,Tahoma,sans-serif}
+header{background:var(--pri);color:var(--onpri);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:20px;font-weight:800;flex:1}
+header small{display:block;font-weight:400;font-size:13px;opacity:.9}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e8b64f;margin-inline-end:5px}.dot.ok{background:#6cc58f}
+nav{display:flex;gap:4px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);padding:6px 8px;position:sticky;top:0;z-index:5}
+nav button{flex:1;min-width:84px;border:0;background:none;color:var(--mute);font:500 15px Tajawal,Tahoma,sans-serif;padding:8px 6px;border-radius:8px;cursor:pointer}
+nav button.on{background:var(--pri);color:var(--onpri);font-weight:700}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stats b{display:block;font-size:26px;font-weight:800;color:var(--pri)}.stats span{font-size:13px;color:var(--mute)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:8px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{border:0;background:var(--pri);color:var(--onpri);font:700 15px Tajawal,Tahoma,sans-serif;padding:9px 14px;border-radius:8px;cursor:pointer}
+.btn.ghost{background:none;color:var(--pri);border:1px solid var(--line)}.btn.del{background:none;color:var(--danger);border:1px solid var(--line)}.btn.sm{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.6}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item .nm{flex:1;min-width:0}.item .nm b{display:block}.item .nm small{color:var(--mute)}
+.chk{width:22px;height:22px;margin:0;accent-color:var(--pri)}
+.alert{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.empty{color:var(--mute);text-align:center;padding:18px 0}
+.tag{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+#toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));inset-inline:16px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;display:none;z-index:9}
+.login{max-width:380px;margin:40px auto}
+a{color:var(--pri)}
+</style>
+</head>
+<body>
+<div id="root"></div><div id="toast" role="status"></div>
+<script>
+(function(){
+var URL_='https://rcyvlcovsykxcfqwfefr.supabase.co',KEY_='sb_publishable_PFCNavlogsTsTsxknOMnug_wCZa7c7b';
+var sb=supabase.createClient(URL_,KEY_),S=null,perms={},me=null,tab='home',editId=null,editVer=0,confirmId=null,sel=today(),dirty=false,down=false,legacy=null,timers={};
+var root=document.getElementById('root');
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none'},5000)}
+function can(p){return !!perms[p]}
+function pname(id){var p=S.people.find(function(x){return x.id===id});return p?p.full_name:'(محذوف)'}
+function who(id){var p=S.profiles.find(function(x){return x.id===id});return p?p.full_name:''}
+function err(e){var m=(e&&e.message)||'';toast(/fetch|network|Failed/i.test(m)?'لا يوجد اتصال بالإنترنت. لم يتم الحفظ.':'تعذّر تنفيذ العملية: '+m)}
+
+/* ---------- الدخول ---------- */
+function loginView(msg){
+ root.innerHTML='<div class="login card"><h2>متابعة الخدمة والمخدومين</h2><p style="color:var(--mute)">سجّل الدخول بحسابك الخاص. الحسابات ينشئها مسؤول الخدمة فقط.</p><input id="em" type="email" dir="ltr" placeholder="البريد الإلكتروني" autocomplete="username"><input id="pw" type="password" dir="ltr" placeholder="كلمة السر" autocomplete="current-password">'+(msg?'<div class="alert">'+esc(msg)+'</div>':'')+'<button class="btn" id="go">دخول</button></div>';
+ var go=document.getElementById('go');
+ function doLogin(){go.disabled=true;sb.auth.signInWithPassword({email:document.getElementById('em').value.trim(),password:document.getElementById('pw').value}).then(function(r){go.disabled=false;if(r.error){var m=r.error.message||'',c=r.error.code||r.error.status||'';loginView((/invalid login credentials/i.test(m)?'البريد أو كلمة السر غير صحيحين.':/not confirmed/i.test(m)?'الحساب غير مؤكَّد. أكّده من لوحة Supabase.':'تعذّر الدخول.')+' (التفاصيل: '+m+(c?' / '+c:'')+')')}else start()}).catch(function(x){go.disabled=false;loginView('تعذّر الاتصال بالخادم. (التفاصيل: '+((x&&x.message)||x)+')')})}
+ go.onclick=doLogin;document.getElementById('pw').onkeydown=function(e){if(e.key==='Enter')doLogin()};
+}
+async function logout(){try{if(S&&S.ch)sb.removeChannel(S.ch)}catch(e){}await sb.auth.signOut();S=null;me=null;loginView()}
+
+/* ---------- تحميل البيانات ---------- */
+async function all(t,f){var out=[],i=0;for(;;){var r=await f(sb.from(t).select('*')).range(i,i+999);if(r.error)throw r.error;out=out.concat(r.data);if(r.data.length<1000)break;i+=1000}return out}
+var LOAD={
+ people:function(){return all('people',function(q){return q.is('deleted_at',null).order('full_name')})},
+ sessions:function(){return all('attendance_sessions',function(q){return q.order('meeting_date',{ascending:false})})},
+ records:function(){return all('attendance_records',function(q){return q.order('id')})},
+ visits:function(){return all('follow_up_records',function(q){return q.is('deleted_at',null).order('follow_up_date',{ascending:false}).order('id')})},
+ logs:function(){return sb.from('activity_logs').select('*').order('occurred_at',{ascending:false}).limit(200).then(function(r){if(r.error)throw r.error;return r.data})},
+ profiles:function(){return all('profiles',function(q){return q.order('id')})}
+};
+var TMAP={people:'people',attendance_sessions:'sessions',attendance_records:'records',follow_up_records:'visits',activity_logs:'logs',profiles:'profiles'};
+async function loadOne(k){try{S[k]=await LOAD[k]();if(k==='profiles')await refreshMe();paint()}catch(e){err(e)}}
+async function loadAllData(){var ks=Object.keys(LOAD);try{var r=await Promise.all(ks.map(function(k){return LOAD[k]()}));ks.forEach(function(k,i){S[k]=r[i]});await refreshMe()}catch(e){err(e)}}
+async function refreshMe(){var p=S.profiles.find(function(x){return x.id===me.id});if(p){me=p;if(!p.is_active){await logout();return}await computePerms()}}
+async function computePerms(){
+ if(!S.rp){var r=await sb.from('role_permissions').select('*');S.rp=r.data||[]}
+ perms={};S.rp.forEach(function(x){if(x.role_key===me.role_key)perms[x.permission]=1});(me.extra_permissions||[]).forEach(function(x){perms[x]=1});
+}
+function sched(table){var k=TMAP[table];if(!k)return;clearTimeout(timers[k]);timers[k]=setTimeout(function(){loadOne(k)},300)}
+
+async function start(){
+ var u=(await sb.auth.getUser());if(!u.data||!u.data.user){loginView();return}
+ var r=await sb.from('profiles').select('*').eq('id',u.data.user.id).maybeSingle();
+ if(r.error||!r.data){await sb.auth.signOut();loginView('تعذّر قراءة حسابك. تواصل مع مسؤول الخدمة.');return}
+ if(!r.data.is_active){await sb.auth.signOut();loginView('هذا الحساب غير مفعّل. تواصل مع مسؤول الخدمة.');return}
+ me=r.data;S={people:[],sessions:[],records:[],visits:[],logs:[],profiles:[me],rp:null};
+ await computePerms();await loadAllData();
+ S.ch=sb.channel('app-sync').on('postgres_changes',{event:'*',schema:'public'},function(p){sched(p.table)}).subscribe(function(st){
+  if(st==='SUBSCRIBED'){var was=down;down=false;setStatus();if(was)loadAllData().then(function(){paint()})}
+  else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){down=true;setStatus()}
+ });
+ shell();paint(true);
+}
+function setStatus(){var e=document.getElementById('st');if(e)e.innerHTML='<span class="dot'+(down?'':' ok')+'"></span>'+(down?'جارٍ إعادة الاتصال…':'متصل')}
+
+/* ---------- الهيكل ---------- */
+function tabs(){var t=[['home','الرئيسية'],['people','الأسماء'],['att','الحضور'],['visits','الافتقاد'],['log','سجل النشاط']];if(can('data.import'))t.push(['data','نسخة احتياطية']);return t}
+function shell(){
+ root.innerHTML='<header><h1>متابعة الخدمة والمخدومين<small id="who"></small></h1><span id="st"></span><button class="btn ghost sm" id="out" style="color:var(--onpri);border-color:var(--onpri)">خروج</button></header><nav id="nav"></nav><main id="app"></main>';
+ document.getElementById('out').onclick=logout;
+ document.getElementById('nav').onclick=function(e){var t=e.target.dataset.t;if(t){tab=t;editId=confirmId=null;paint(true)}};
+ var a=document.getElementById('app');a.addEventListener('click',onClick);a.addEventListener('change',onChange);a.addEventListener('input',onInput);
+ a.addEventListener('focusout',function(){setTimeout(function(){if(dirty&&!typing()){paint()}},200)});
+ setStatus();
+}
+function typing(){var e=document.activeElement;return e&&(e.tagName==='TEXTAREA'||(e.tagName==='INPUT'&&e.type!=='checkbox'&&e.type!=='date')||e.tagName==='SELECT')}
+function paint(force,pre){
+ if(!S||!document.getElementById('app'))return;
+ if(!force&&typing()){dirty=true;return}
+ dirty=false;
+ document.getElementById('who').textContent=(me.gender==='female'?'الخادمة ':'الخادم ')+me.full_name+(me.role_key==='admin'?' (مسؤول)':'');
+ document.getElementById('nav').innerHTML=tabs().map(function(t){return '<button data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('');
+ var q=(document.getElementById('q')||{}).value||'';
+ document.getElementById('app').innerHTML=({home:home,people:function(){return people(q)},att:att,visits:function(){return visits(pre)},log:logv,data:data}[tab]||home)();
+}
+
+/* ---------- الشاشات ---------- */
+function attMap(){var m={};S.records.forEach(function(r){(m[r.session_id]=m[r.session_id]||{})[r.person_id]=r.present});return m}
+function doneSessions(){var m=attMap();return S.sessions.filter(function(s){var x=m[s.id];return x&&Object.keys(x).some(function(k){return x[k]})}).sort(function(a,b){return b.meeting_date.localeCompare(a.meeting_date)})}
+function needs(){
+ var ss=doneSessions().slice(0,3),m=attMap();if(ss.length<2)return [];
+ var oldest=ss[ss.length-1].meeting_date;
+ return S.people.filter(function(p){
+  if(ss.some(function(s){return m[s.id][p.id]}))return false;
+  var lv=S.visits.filter(function(v){return v.person_id===p.id}).map(function(v){return v.follow_up_date}).sort().pop();
+  return !lv||lv<oldest});
+}
+function home(){
+ var ss=doneSessions(),m=attMap(),pct='—';
+ if(ss.length&&S.people.length){var c=S.people.filter(function(p){return m[ss[0].id][p.id]}).length;pct=Math.round(c/S.people.length*100)+'%'}
+ var n=needs(),h='<div class="stats"><div><b>'+S.people.length+'</b><span>إجمالي الأسماء</span></div><div><b>'+pct+'</b><span>حضور آخر اجتماع</span></div><div><b>'+n.length+'</b><span>يحتاجون افتقاد</span></div></div><div class="card"><h2>يحتاجون افتقاد</h2>';
+ if(!S.people.length)h+='<div class="empty">ابدأ بإضافة الأسماء من تبويب «الأسماء».</div>';
+ else if(ss.length<2)h+='<div class="empty">سجّل الحضور في اجتماعين على الأقل ليظهر من غاب.</div>';
+ else if(!n.length)h+='<div class="empty">الجميع متابَع. ربنا يبارك.</div>';
+ else h+=n.map(function(p){return '<div class="item"><div class="nm"><b>'+esc(p.full_name)+'</b><small>غاب عن آخر 3 اجتماعات ولم تُسجَّل له زيارة</small></div>'+(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+(can('followup.create')?'<button class="btn sm" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+'</div>'}).join('');
+ return h+'</div>';
+}
+function people(q){
+ var e=S.people.find(function(x){return x.id===editId})||{},h='';
+ if(can('people.create')||editId)h+='<div class="card"><h2>'+(editId?'تعديل بيانات':'إضافة اسم')+'</h2><input id="fn" maxlength="120" placeholder="الاسم" value="'+esc(e.full_name)+'"><div class="row"><input id="fp" maxlength="20" placeholder="رقم الموبايل" inputmode="tel" value="'+esc(e.phone)+'"><input id="fg" maxlength="80" placeholder="المجموعة أو الفصل" value="'+esc(e.group_name)+'"></div><textarea id="fnote" rows="2" maxlength="1000" placeholder="ملاحظات (ظروف، احتياجات، ميعاد مناسب للزيارة)">'+esc(e.notes)+'</textarea><button class="btn" id="saveP">'+(editId?'حفظ التعديل':'إضافة')+'</button> '+(editId?'<button class="btn ghost" id="cancelP">إلغاء</button>':'')+'</div>';
+ var list=S.people.filter(function(p){return !q||(p.full_name+(p.group_name||'')).indexOf(q)>-1});
+ h+='<input id="q" placeholder="بحث بالاسم أو المجموعة" value="'+esc(q)+'"><div class="card">';
+ if(!list.length)h+='<div class="empty">لا توجد أسماء.</div>';
+ h+=list.map(function(p){return '<div class="item"><div class="nm"><b>'+esc(p.full_name)+'</b><small>'+esc(p.phone||'')+(p.notes?' — '+esc(p.notes):'')+'</small></div>'+(p.group_name?'<span class="tag">'+esc(p.group_name)+'</span>':'')+(can('people.edit')?'<button class="btn sm ghost" data-edit="'+p.id+'">تعديل</button>':'')+(can('people.delete')?'<button class="btn sm del" data-del="'+p.id+'">'+(confirmId===p.id?'تأكيد الحذف':'حذف')+'</button>':'')+'</div>'}).join('');
+ return h+'</div>';
+}
+function att(){
+ var s=S.sessions.find(function(x){return x.meeting_date===sel&&x.title==='الاجتماع'}),m=(s&&attMap()[s.id])||{};
+ var c=S.people.filter(function(p){return m[p.id]}).length;
+ var h='<div class="card"><h2>تسجيل الحضور</h2><input type="date" id="dt" value="'+sel+'"><div class="alert" id="cnt" style="background:var(--bg);color:var(--ink)">حاضر: '+c+' من '+S.people.length+'</div>';
+ if(!S.people.length)h+='<div class="empty">أضف الأسماء أولاً.</div>';
+ var dis=can('attendance.record')?'':' disabled';
+ return h+S.people.map(function(p){return '<label class="item"><input type="checkbox" class="chk" data-a="'+p.id+'" '+(m[p.id]?'checked':'')+dis+'><div class="nm"><b>'+esc(p.full_name)+'</b><small>'+esc(p.group_name||'')+'</small></div></label>'}).join('')+'</div>';
+}
+var KIND={visit:'زيارة',call:'اتصال',message:'رسالة'};
+function visits(pre){
+ var h='';
+ if(can('followup.create'))h+='<div class="card"><h2>تسجيل افتقاد</h2><select id="vp"><option value="">اختر الاسم</option>'+S.people.map(function(p){return '<option value="'+p.id+'"'+(p.id===pre?' selected':'')+'>'+esc(p.full_name)+'</option>'}).join('')+'</select><div class="row"><input type="date" id="vd" value="'+today()+'"><select id="vt"><option value="visit">زيارة</option><option value="call">اتصال</option><option value="message">رسالة</option></select></div><textarea id="vn" rows="3" maxlength="1000" placeholder="ماذا دار؟ وما المطلوب في المرة القادمة؟"></textarea><button class="btn" id="saveV">حفظ الافتقاد</button></div>';
+ h+='<div class="card"><h2>آخر الافتقادات</h2>';
+ var l=S.visits.slice(0,60);if(!l.length)h+='<div class="empty">لم يُسجَّل افتقاد بعد.</div>';
+ return h+l.map(function(v){var ok=can('followup.delete_any')||(v.created_by===me.id&&can('followup.delete_own'));return '<div class="item"><div class="nm"><b>'+esc(pname(v.person_id))+'</b><small>'+esc(v.follow_up_date)+' — '+KIND[v.kind]+(who(v.created_by)?' — بواسطة '+esc(who(v.created_by)):'')+(v.note?' — '+esc(v.note):'')+'</small></div>'+(ok?'<button class="btn sm del" data-dv="'+v.id+'">'+(confirmId===v.id?'تأكيد':'حذف')+'</button>':'')+'</div>'}).join('')+'</div>';
+}
+function sentence(l){
+ var f=l.actor_gender==='female',d=l.details||{},t=l.entity_type,a=l.action,L=l.entity_label||'',w=l.actor_id?(f?'قامت الخادمة ':'قام الخادم ')+l.actor_name:'النظام';
+ if(t==='profile'&&!l.actor_id)return 'تم إنشاء حساب الخادم '+L+'.';
+ if(t==='person')return w+' '+({create:'بإضافة المخدوم ',update:'بتعديل بيانات المخدوم ',delete:'بحذف المخدوم ',restore:'باسترجاع المخدوم '}[a]||'بتغيير المخدوم ')+L+'.';
+ if(t==='follow_up')return w+' '+({create:'بإضافة افتقاد ',update:'بتعديل افتقاد ',delete:'بحذف افتقاد ',restore:'باسترجاع افتقاد '}[a]||'بتغيير افتقاد ')+'للمخدوم '+L+'.';
+ if(t==='attendance_session')return w+' بتسجيل حضور '+L+' بتاريخ '+(d.date||'')+' (حاضر '+d.present+' من '+d.total+').';
+ if(t==='profile')return w+' بتحديث حساب الخادم '+L+'.';
+ return w+' بعملية '+a+'.';
+}
+function logv(){
+ var h='<div class="card"><h2>سجل النشاط</h2>';if(!S.logs.length)h+='<div class="empty">لا توجد أنشطة بعد.</div>';
+ return h+S.logs.map(function(l){return '<div class="item"><div class="nm"><b>'+esc(sentence(l))+'</b><small>'+esc(new Date(l.occurred_at).toLocaleString('ar-EG'))+'</small></div></div>'}).join('')+'</div>';
+}
+function data(){
+ var h='<div class="card"><h2>نسخة احتياطية</h2><p>التصدير ينزّل ملف JSON بكل الأسماء والحضور والافتقاد.</p><button class="btn" id="exp">تنزيل نسخة</button></div><div class="card"><h2>نقل البيانات القديمة</h2><p>يستورد بيانات النسخة القديمة (v1) إلى القاعدة المشتركة. الأسماء والافتقادات المكررة تُتجاهل ولا يُكتب فوق شيء.</p>';
+ var ls=null;try{ls=localStorage.getItem('service_followup_v1')}catch(e){}
+ if(ls&&!legacy)h+='<div class="alert">وُجدت بيانات قديمة على هذا المتصفح. <button class="btn sm" id="useLs">مراجعتها</button></div>';
+ h+='<label class="btn ghost" style="display:inline-block">اختيار ملف نسخة قديمة<input type="file" id="imp" accept=".json,application/json" hidden></label>';
+ if(legacy){var p=legacy.people||[];h+='<div style="margin-top:10px"><b>للمراجعة:</b> '+p.length+' اسم، '+Object.keys(legacy.att||{}).length+' يوم حضور، '+(legacy.visits||[]).length+' افتقاد.<div style="max-height:140px;overflow:auto;margin:8px 0;color:var(--mute)">'+p.slice(0,80).map(function(x){return esc(x.name)}).join('، ')+(p.length>80?'…':'')+'</div><button class="btn" id="doImp">تأكيد الاستيراد</button> <button class="btn ghost" id="noImp">إلغاء</button></div>'}
+ return h+'<div id="msg" class="empty"></div></div>';
+}
+
+/* ---------- الأحداث ---------- */
+function val(id){return document.getElementById(id).value}
+async function onClick(e){
+ var d=e.target.dataset,id=e.target.id;
+ try{
+ if(id==='saveP'){
+  var n=val('fn').trim();if(n.length<2){toast('اكتب الاسم (حرفان على الأقل).');return}
+  var rec={full_name:n,phone:val('fp').trim()||null,group_name:val('fg').trim()||null,notes:val('fnote').trim()||null},r;
+  e.target.disabled=true;
+  if(editId){r=await sb.from('people').update(rec).eq('id',editId).eq('version',editVer).select();if(!r.error&&!r.data.length){toast('تم تعديل هذا الاسم من خادم آخر. حُدّثت البيانات، راجعها وأعد المحاولة.');editId=null;await loadOne('people');paint(true);return}}
+  else r=await sb.from('people').insert(rec).select();
+  e.target.disabled=false;if(r.error){err(r.error);return}
+  editId=null;await loadOne('people');paint(true);toast('تم الحفظ.');
+ }
+ else if(id==='cancelP'){editId=null;paint(true)}
+ else if(d.edit){var p=S.people.find(function(x){return x.id===d.edit});editId=d.edit;editVer=p.version;paint(true);window.scrollTo(0,0)}
+ else if(d.del){if(confirmId===d.del){var r2=await sb.from('people').update({deleted_at:new Date().toISOString()}).eq('id',d.del);confirmId=null;if(r2.error)err(r2.error);else await loadOne('people')}else confirmId=d.del;paint(true)}
+ else if(d.visit){tab='visits';paint(true,d.visit)}
+ else if(id==='saveV'){
+  var pid=val('vp');if(!pid){toast('اختر الاسم أولاً.');return}
+  e.target.disabled=true;
+  var r3=await sb.from('follow_up_records').insert({person_id:pid,follow_up_date:val('vd')||today(),kind:val('vt'),note:val('vn').trim()||null});
+  e.target.disabled=false;if(r3.error){err(r3.error);return}
+  await loadOne('visits');paint(true);toast('تم حفظ الافتقاد.');
+ }
+ else if(d.dv){if(confirmId===d.dv){var r4=await sb.from('follow_up_records').update({deleted_at:new Date().toISOString()}).eq('id',d.dv);confirmId=null;if(r4.error)err(r4.error);else await loadOne('visits')}else confirmId=d.dv;paint(true)}
+ else if(id==='exp'){
+  var out={version:2,exported_at:new Date().toISOString(),people:S.people,sessions:S.sessions,records:S.records,visits:S.visits};
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='service-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+ }
+ else if(id==='useLs'){try{legacy=JSON.parse(localStorage.getItem('service_followup_v1'));paint(true)}catch(x){toast('البيانات المحلية غير صالحة.')}}
+ else if(id==='noImp'){legacy=null;paint(true)}
+ else if(id==='doImp'){e.target.disabled=true;await importLegacy();e.target.disabled=false}
+ }catch(x){err(x)}
+}
+async function onChange(e){
+ var t=e.target;
+ try{
+ if(t.dataset.a){
+  var r=await sb.rpc('save_attendance',{p_date:sel,p_title:'الاجتماع',p_changes:[{person_id:t.dataset.a,present:t.checked}]});
+  if(r.error){t.checked=!t.checked;err(r.error);return}
+  var c=document.querySelectorAll('.chk:checked').length;document.getElementById('cnt').textContent='حاضر: '+c+' من '+S.people.length;
+  await Promise.all([loadOne('sessions'),loadOne('records')]);
+ }
+ else if(t.id==='dt'){sel=t.value||today();paint(true)}
+ else if(t.id==='imp'&&t.files[0]){var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o.people)throw 0;if(o.version===2)throw 1;legacy=o;paint(true)}catch(x){toast(x===1?'هذه نسخة جديدة (v2) وليست نسخة قديمة.':'الملف غير صالح.')}};rd.readAsText(t.files[0])}
+ }catch(x){err(x)}
+}
+function onInput(e){if(e.target.id==='q'){var v=e.target.value;paint(true);var q=document.getElementById('q');q.value=v;q.focus();q.setSelectionRange(v.length,v.length)}}
+
+/* ---------- الاستيراد ---------- */
+function msg(t){var m=document.getElementById('msg');if(m)m.textContent=t}
+async function importLegacy(){
+ var P=(legacy.people||[]).filter(function(x){return x&&x.id&&x.name&&String(x.name).trim().length>=2});
+ var skipped=(legacy.people||[]).length-P.length,newP=0,newV=0,i;
+ msg('جارٍ استيراد الأسماء…');
+ for(i=0;i<P.length;i+=100){
+  var rows=P.slice(i,i+100).map(function(x){return{full_name:String(x.name).trim().slice(0,120),phone:x.phone?String(x.phone).slice(0,20):null,group_name:x.group?String(x.group).slice(0,80):null,notes:x.note?String(x.note).slice(0,1000):null,legacy_id:'v1:'+x.id}});
+  var r=await sb.from('people').upsert(rows,{onConflict:'legacy_id',ignoreDuplicates:true}).select('id');
+  if(r.error){msg('توقف الاستيراد عند الأسماء: '+r.error.message);return}newP+=r.data.length}
+ var idm={},ids=P.map(function(x){return 'v1:'+x.id});
+ for(i=0;i<ids.length;i+=100){var g=await sb.from('people').select('id,legacy_id').in('legacy_id',ids.slice(i,i+100));if(g.error){msg('تعذّر القراءة: '+g.error.message);return}g.data.forEach(function(x){idm[x.legacy_id]=x.id})}
+ var KM={'زيارة':'visit','اتصال':'call','رسالة':'message'};
+ var V=(legacy.visits||[]).filter(function(v){return v&&v.id&&idm['v1:'+v.pid]&&/^\d{4}-\d\d-\d\d$/.test(v.date||'')});
+ msg('جارٍ استيراد الافتقاد…');
+ for(i=0;i<V.length;i+=100){
+  var vr=V.slice(i,i+100).map(function(v){return{person_id:idm['v1:'+v.pid],follow_up_date:v.date,kind:KM[v.type]||'visit',note:v.note?String(v.note).slice(0,1000):null,legacy_id:'v1:'+v.id}});
+  var r2=await sb.from('follow_up_records').upsert(vr,{onConflict:'legacy_id',ignoreDuplicates:true}).select('id');
+  if(r2.error){msg('توقف الاستيراد عند الافتقاد: '+r2.error.message);return}newV+=r2.data.length}
+ var dates=Object.keys(legacy.att||{}).filter(function(d){return /^\d{4}-\d\d-\d\d$/.test(d)}),nd=0;
+ msg('جارٍ استيراد الحضور…');
+ for(i=0;i<dates.length;i++){
+  var ch=[];Object.keys(legacy.att[dates[i]]).forEach(function(k){if(idm['v1:'+k])ch.push({person_id:idm['v1:'+k],present:!!legacy.att[dates[i]][k]})});
+  if(!ch.length)continue;var r3=await sb.rpc('save_attendance',{p_date:dates[i],p_title:'الاجتماع',p_changes:ch});
+  if(r3.error){msg('توقف الاستيراد عند الحضور: '+r3.error.message);return}nd++}
+ await loadAllData();legacy=null;paint(true);msg('تم الاستيراد: '+newP+' اسم جديد، '+newV+' افتقاد جديد، '+nd+' يوم حضور. المكرر تم تجاهله'+(skipped?'، و'+skipped+' اسم غير صالح تم تخطيه.':'.'));
+}
+
+/* ---------- البداية ---------- */
+sb.auth.getSession().then(function(r){if(r.data&&r.data.session)start();else loginView()}).catch(function(){loginView('لا يوجد اتصال بالإنترنت.')});
+})();
+</script>
+</body>
+</html>
