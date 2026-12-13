@@ -256,7 +256,7 @@ function sentence(l){
 }
 function genPw(){var c='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint32Array(12),o='';crypto.getRandomValues(a);for(var i=0;i<12;i++)o+=c[a[i]%c.length];return o}
 function mine(){return '<div class="card"><h2>حسابي</h2><p>'+esc(me.full_name)+' — <span dir="ltr">'+esc(me.email||'')+'</span></p><h2 style="font-size:16px">تغيير كلمة السر</h2><input id="p1" type="password" dir="ltr" autocomplete="new-password" placeholder="كلمة السر الجديدة (8 حروف على الأقل)"><input id="p2" type="password" dir="ltr" autocomplete="new-password" placeholder="أعد كتابتها"><button class="btn" id="chgPw">تغيير</button></div>'}
-async function callAdmin(body){var r=await sb.functions.invoke(APP_CONFIG.adminFunction||'admin-users',{body:body}),d=r.data;if(r.error||!d||d.error)throw new Error((d&&d.error)||(r.error&&r.error.message)||'خطأ غير معروف');return d}
+async function callAdmin(body){var ss=await sb.auth.getSession(),tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;if(!tk)throw new Error('انتهت الجلسة، سجّل الدخول من جديد');var r=await sb.functions.invoke(APP_CONFIG.adminFunction||'admin-users',{body:body,headers:{Authorization:'Bearer '+tk}}),d=r.data;if(r.error||!d||d.error)throw new Error((d&&d.error)||(r.error&&r.error.message)||'خطأ غير معروف');return d}
 var PERMS=[['people.delete','حذف المخدومين'],['followup.edit_any','تعديل أي افتقاد'],['followup.delete_any','حذف أي افتقاد'],['data.import','النسخ الاحتياطي والاستيراد']];
 function users(){
  var list=S.profiles.slice().sort(function(a,b){return (a.full_name||'').localeCompare(b.full_name||'','ar')}),e=list.find(function(x){return x.id===userEdit}),h='';
