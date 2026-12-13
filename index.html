@@ -65,6 +65,11 @@ input:disabled,select:disabled,textarea:disabled{opacity:.6}
 #toast{position:fixed;bottom:calc(88px + env(safe-area-inset-bottom,0px));inset-inline:16px;max-width:520px;margin:auto;background:var(--navy);color:#fff;padding:11px 16px;border-radius:10px;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 @media (min-width:900px){#toast{bottom:24px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.plink{color:inherit;text-decoration:none;border-bottom:1px dashed var(--gold)}.plink:hover{color:var(--gold)}
+.stats.s4{grid-template-columns:repeat(2,1fr)}@media (min-width:700px){.stats.s4{grid-template-columns:repeat(4,1fr)}}
+.pill{font-size:13px;font-weight:700;padding:2px 12px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:rgba(76,154,106,.16);color:#2f7d4f}.pill.no{background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+@media (prefers-color-scheme:dark){.pill.ok{color:#7fd1a0}}
 
 /* التخطيط: شريط الهوية، القائمة الجانبية (كمبيوتر) / السفلية (موبايل)، شاشة الدخول */
 .brand{background:var(--navy);border-bottom:3px solid var(--gold);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:12px;color:#fff}
@@ -109,7 +114,7 @@ window.APP_CONFIG={adminFunction:'swift-handler',url:'https://rcyvlcovsykxcfqwfe
 <script>
 (function(){
 var URL_=APP_CONFIG.url,KEY_=APP_CONFIG.key;
-var sb=supabase.createClient(URL_,KEY_),S=null,perms={},me=null,tab='home',editId=null,editVer=0,confirmId=null,sel=today(),selTitle='الاجتماع',mySess={},userEdit=null,shownPw=null,dirty=false,down=false,legacy=null,timers={};
+var sb=supabase.createClient(URL_,KEY_),S=null,perms={},me=null,tab='home',editId=null,editVer=0,confirmId=null,sel=today(),selTitle='الاجتماع',mySess={},userEdit=null,shownPw=null,viewId=null,prevTab='people',pTitle='',showAllS=false,grpF='',dirty=false,down=false,legacy=null,timers={};
 var root=document.getElementById('root');
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -159,7 +164,7 @@ async function start(){root.innerHTML=brandHtml()+'<div class="skelwrap"><div cl
   if(st==='SUBSCRIBED'){var was=down;down=false;setStatus();if(was)loadAllData().then(function(){paint()})}
   else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){down=true;setStatus()}
  });
- shell();paint(true);
+ shell();route();
 }
 function setStatus(){var e=document.getElementById('st');if(e)e.innerHTML='<span class="dot'+(down?'':' ok')+'"></span>'+(down?'جارٍ إعادة الاتصال…':'متصل')}
 
@@ -173,8 +178,9 @@ function tabs(){var t=[['home','الرئيسية'],['people','الأسماء'],[
 function shell(){
  root.innerHTML=brandHtml()+'<div class="layout"><nav id="nav" aria-label="التنقل"></nav><div class="content"><div class="userbar"><span id="who"></span><span id="st"></span><button class="btn ghost sm" id="out">خروج</button></div><main id="app"></main></div></div>';
  document.getElementById('out').onclick=logout;
- document.getElementById('nav').onclick=function(e){var b=e.target.closest('button'),t=b&&b.dataset.t;if(t){tab=t;editId=confirmId=userEdit=null;paint(true);window.scrollTo(0,0)}};
+ document.getElementById('nav').onclick=function(e){var b=e.target.closest('button'),t=b&&b.dataset.t;if(t){tab=t;editId=confirmId=userEdit=null;clearHash();paint(true);window.scrollTo(0,0)}};
  var a=document.getElementById('app');a.addEventListener('click',onClick);a.addEventListener('change',onChange);a.addEventListener('input',onInput);
+ if(!window.__hr){window.__hr=1;window.addEventListener('hashchange',route)}
  a.addEventListener('focusout',function(){setTimeout(function(){if(dirty&&!typing()){paint()}},200)});
  setStatus();
 }
@@ -184,9 +190,9 @@ function paint(force,pre){
  if(!force&&typing()){dirty=true;return}
  dirty=false;
  document.getElementById('who').textContent=(me.gender==='female'?'الخادمة ':'الخادم ')+me.full_name+(me.role_key==='admin'?' (مسؤول)':'');
- document.getElementById('nav').innerHTML=tabs().map(function(t){return '<button data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+ico(t[0])+'<span>'+t[1]+'</span></button>'}).join('');
+ document.getElementById('nav').innerHTML=tabs().map(function(t){return '<button data-t="'+t[0]+'" class="'+((tab===t[0]||(tab==='person'&&t[0]==='people'))?'on':'')+'">'+ico(t[0])+'<span>'+t[1]+'</span></button>'}).join('');
  var q=(document.getElementById('q')||{}).value||'';
- document.getElementById('app').innerHTML=({home:home,people:function(){return people(q)},att:att,visits:function(){return visits(pre)},log:logv,data:data,users:users,me:mine}[tab]||home)();
+ document.getElementById('app').innerHTML=({home:home,people:function(){return people(q)},att:att,visits:function(){return visits(pre)},log:logv,data:data,users:users,me:mine,person:personPage}[tab]||home)();
 }
 
 /* ---------- الشاشات ---------- */
@@ -207,7 +213,7 @@ function home(){
  if(!S.people.length)h+='<div class="empty">ابدأ بإضافة الأسماء من تبويب «الأسماء».</div>';
  else if(ss.length<2)h+='<div class="empty">سجّل الحضور في اجتماعين على الأقل ليظهر من غاب.</div>';
  else if(!n.length)h+='<div class="empty">الجميع متابَع. ربنا يبارك.</div>';
- else h+=n.map(function(p){return '<div class="item"><div class="nm"><b>'+esc(p.full_name)+'</b><small>غاب عن آخر 3 اجتماعات ولم تُسجَّل له زيارة</small></div>'+(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+(can('followup.create')?'<button class="btn sm" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+'</div>'}).join('');
+ else h+=n.map(function(p){return '<div class="item"><div class="nm"><b><a class="plink" href="#person-'+p.id+'">'+esc(p.full_name)+'</a></b><small>غاب عن آخر 3 اجتماعات ولم تُسجَّل له زيارة</small></div>'+(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+(can('followup.create')?'<button class="btn sm" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+'</div>'}).join('');
  return h+'</div>'+trendHtml();
 }
 function heroHtml(){var g=new Date().getHours()<12?'صباح الخير':'مساء الخير';return '<div class="hero"><small>'+g+'</small><h2>'+esc(me.full_name)+'</h2><p>ربنا يبارك خدمتك.</p></div>'}
@@ -215,13 +221,51 @@ function trendHtml(){
  var ss=doneSessions().slice(0,6).reverse(),m=attMap();if(!ss.length||!S.people.length)return '';
  return '<div class="card"><h2>حضور آخر الاجتماعات</h2><div class="bars">'+ss.map(function(x){var c=S.people.filter(function(p){return m[x.id][p.id]}).length,pc=Math.round(c/S.people.length*100);return '<div class="bar"><b>'+pc+'%</b><span style="height:'+Math.max(pc,2)+'%"></span><small>'+esc(x.meeting_date.slice(5))+'</small></div>'}).join('')+'</div></div>';
 }
+function clearHash(){if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
+function route(){
+ if(!S||!me)return;var h=location.hash.replace('#','');
+ if(h.indexOf('person-')===0){if(tab!=='person')prevTab=tab;viewId=h.slice(7);tab='person'}
+ else if(tab==='person'){tab=prevTab||'people'}
+ paint(true);window.scrollTo(0,0);
+}
+function pstats(p,title){
+ var m=attMap(),ss=doneSessions().slice().sort(function(a,b){return a.meeting_date.localeCompare(b.meeting_date)}),born=(p.created_at||'').slice(0,10),rows=[];
+ if(title)ss=ss.filter(function(s){return s.title===title});
+ ss.forEach(function(s){var r=m[s.id]||{},has=Object.prototype.hasOwnProperty.call(r,p.id);if(has||!born||s.meeting_date>=born)rows.push({s:s,present:!!r[p.id]})});
+ var P=rows.filter(function(x){return x.present}).length,N=rows.length,cur=0,abs=0,best=0,run=0,last=null,i;
+ for(i=0;i<rows.length;i++){if(rows[i].present){run++;if(run>best)best=run;last=rows[i].s.meeting_date}else run=0}
+ for(i=rows.length-1;i>=0&&rows[i].present;i--)cur++;
+ for(i=rows.length-1;i>=0&&!rows[i].present;i--)abs++;
+ return{rows:rows,N:N,P:P,A:N-P,rate:N?Math.round(P/N*100):null,cur:cur,abs:abs,best:best,last:last};
+}
+function avgRate(list,title){var a=list.map(function(x){return pstats(x,title).rate}).filter(function(x){return x!=null});return a.length?Math.round(a.reduce(function(s,x){return s+x},0)/a.length):null}
+function personPage(){
+ var p=S.people.find(function(x){return x.id===viewId});
+ if(!p)return '<div class="card"><div class="empty">لم يُعثر على هذا المخدوم (ربما حُذف).</div><a class="btn" href="#">رجوع</a></div>';
+ var titles=[];S.sessions.forEach(function(x){if(titles.indexOf(x.title)<0)titles.push(x.title)});
+ var st=pstats(p,pTitle),ga=p.group_name?avgRate(S.people.filter(function(x){return x.group_name===p.group_name}),pTitle):null,oa=avgRate(S.people,pTitle);
+ var vs=S.visits.filter(function(v){return v.person_id===p.id}),lv=vs.length?vs[0].follow_up_date:null;
+ var days=lv?Math.max(0,Math.round((new Date(today())-new Date(lv))/864e5)):null;
+ var nd=needs().some(function(x){return x.id===p.id});
+ var h='<div class="card"><a class="btn ghost sm" href="#">→ رجوع</a><h2 style="margin-top:12px">'+esc(p.full_name)+'</h2><p class="muted">'+(p.group_name?'<span class="tag">'+esc(p.group_name)+'</span> ':'')+esc(p.phone||'')+'</p>'+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+(nd?'<div class="alert">لم يحضر آخر 3 اجتماعات ولم تُسجَّل له متابعة منذ ذلك الحين.</div>':'')+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(p.phone?'<a class="btn sm" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+(can('followup.create')?'<button class="btn sm ghost" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+(can('people.edit')?'<button class="btn sm ghost" data-pedit="'+p.id+'">تعديل البيانات</button>':'')+'</div></div>';
+ if(titles.length>1)h+='<select id="ptt"><option value="">كل الاجتماعات</option>'+titles.map(function(t){return '<option value="'+esc(t)+'"'+(t===pTitle?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select>';
+ h+='<div class="stats s4"><div><b>'+(st.rate==null?'—':st.rate+'%')+'</b><span>نسبة الحضور</span></div><div><b>'+st.P+'</b><span>مرات الحضور</span></div><div><b>'+st.A+'</b><span>مرات الغياب</span></div><div><b>'+st.N+'</b><span>إجمالي الاجتماعات</span></div></div>';
+ h+='<div class="card"><h2>تفاصيل</h2>'+[['آخر حضور',st.last||'—'],['حضور متتالٍ حاليًا',st.cur+' اجتماع'],['أطول سلسلة حضور',st.best+' اجتماع'],['غياب متتالٍ حاليًا',st.abs+' اجتماع'],['متوسط مجموعته',ga==null?'—':ga+'%'],['المتوسط العام',oa==null?'—':oa+'%'],['آخر افتقاد',lv?lv+' (منذ '+days+' يومًا)':'لا يوجد']].map(function(r){return '<div class="item"><div class="nm">'+r[0]+'</div><b>'+esc(r[1])+'</b></div>'}).join('')+'</div>';
+ var mo={};st.rows.forEach(function(x){var k=x.s.meeting_date.slice(0,7);mo[k]=mo[k]||{p:0,n:0};mo[k].n++;if(x.present)mo[k].p++});
+ var ks=Object.keys(mo).sort().slice(-6);
+ if(ks.length)h+='<div class="card"><h2>الحضور شهريًا</h2><div class="bars">'+ks.map(function(k){var pc=Math.round(mo[k].p/mo[k].n*100);return '<div class="bar"><b>'+pc+'%</b><span style="height:'+Math.max(pc,2)+'%"></span><small>'+k+'</small></div>'}).join('')+'</div></div>';
+ var rows=st.rows.slice().reverse();
+ h+='<div class="card"><h2>سجل الاجتماعات</h2>'+(rows.length?rows.slice(0,showAllS?9999:12).map(function(x){return '<div class="item"><div class="nm"><b>'+esc(x.s.title)+'</b><small>'+esc(x.s.meeting_date)+'</small></div><span class="pill '+(x.present?'ok':'no')+'">'+(x.present?'حضر':'غاب')+'</span></div>'}).join('')+(rows.length>12?'<button class="btn ghost sm" id="pall" style="margin-top:8px">'+(showAllS?'عرض الأحدث فقط':'عرض الكل ('+rows.length+')')+'</button>':''):'<div class="empty">لا توجد اجتماعات مسجّلة بعد.</div>')+'</div>';
+ h+='<div class="card"><h2>الافتقاد والمتابعة ('+vs.length+')</h2>'+(vs.length?vs.slice(0,30).map(function(v){return '<div class="item"><div class="nm"><b>'+KIND[v.kind]+' — <bdi>'+esc(v.follow_up_date)+'</bdi></b><small>'+(who(v.created_by)?'بواسطة '+esc(who(v.created_by)):'')+(v.note?' — '+esc(v.note):'')+'</small></div></div>'}).join(''):'<div class="empty">لا توجد متابعات مسجّلة.</div>')+'</div>';
+ return h;
+}
 function people(q){
  var e=S.people.find(function(x){return x.id===editId})||{},h='';
  if(can('people.create')||editId)h+='<div class="card"><h2>'+(editId?'تعديل بيانات':'إضافة اسم')+'</h2><input id="fn" maxlength="120" placeholder="الاسم" value="'+esc(e.full_name)+'"><div class="row"><input id="fp" maxlength="20" placeholder="رقم الموبايل" inputmode="tel" value="'+esc(e.phone)+'"><input id="fg" maxlength="80" placeholder="المجموعة أو الفصل" value="'+esc(e.group_name)+'"></div><textarea id="fnote" rows="2" maxlength="1000" placeholder="ملاحظات (ظروف، احتياجات، ميعاد مناسب للزيارة)">'+esc(e.notes)+'</textarea><button class="btn" id="saveP">'+(editId?'حفظ التعديل':'إضافة')+'</button> '+(editId?'<button class="btn ghost" id="cancelP">إلغاء</button>':'')+'</div>';
- var rs=doneSessions(),rm=attMap(),list=S.people.filter(function(p){return !q||(p.full_name+(p.group_name||'')).indexOf(q)>-1});
- h+='<input id="q" placeholder="بحث بالاسم أو المجموعة" value="'+esc(q)+'"><div class="card">';
+ var rs=doneSessions(),rm=attMap(),list=S.people.filter(function(p){return (!q||(p.full_name+(p.group_name||'')).indexOf(q)>-1)&&(!grpF||p.group_name===grpF)});
+ var gs=[];S.people.forEach(function(p){if(p.group_name&&gs.indexOf(p.group_name)<0)gs.push(p.group_name)});h+='<div class="row"><input id="q" placeholder="بحث بالاسم أو المجموعة" value="'+esc(q)+'"><select id="pg"><option value="">كل المجموعات</option>'+gs.map(function(g){return '<option value="'+esc(g)+'"'+(g===grpF?' selected':'')+'>'+esc(g)+'</option>'}).join('')+'</select></div><div class="card">';
  if(!list.length)h+='<div class="empty">لا توجد أسماء.</div>';
- h+=list.map(function(p){return '<div class="item"><div class="nm"><b>'+esc(p.full_name)+'</b><small>'+esc(p.phone||'')+(p.notes?' — '+esc(p.notes):'')+esc(rateTxt(p.id,rs,rm))+'</small></div>'+(p.group_name?'<span class="tag">'+esc(p.group_name)+'</span>':'')+(can('people.edit')?'<button class="btn sm ghost" data-edit="'+p.id+'">تعديل</button>':'')+(can('people.delete')?'<button class="btn sm del" data-del="'+p.id+'">'+(confirmId===p.id?'تأكيد الحذف':'حذف')+'</button>':'')+'</div>'}).join('');
+ h+=list.map(function(p){return '<div class="item"><div class="nm"><b><a class="plink" href="#person-'+p.id+'">'+esc(p.full_name)+'</a></b><small>'+esc(p.phone||'')+(p.notes?' — '+esc(p.notes):'')+esc(rateTxt(p.id,rs,rm))+'</small></div>'+(p.group_name?'<span class="tag">'+esc(p.group_name)+'</span>':'')+(can('people.edit')?'<button class="btn sm ghost" data-edit="'+p.id+'">تعديل</button>':'')+(can('people.delete')?'<button class="btn sm del" data-del="'+p.id+'">'+(confirmId===p.id?'تأكيد الحذف':'حذف')+'</button>':'')+'</div>'}).join('');
  return h+'</div>';
 }
 function sessCounts(){var m=attMap(),o={};S.sessions.forEach(function(s){var x=m[s.id]||{};o[s.id]=Object.keys(x).filter(function(k){return x[k]}).length});return o}
@@ -233,7 +277,7 @@ function att(){
  var h='<div class="card"><h2>تسجيل الحضور</h2><div class="row"><input type="date" id="dt" value="'+sel+'"><input id="tt" list="tl" maxlength="80" value="'+esc(selTitle)+'" placeholder="اسم الاجتماع"></div><datalist id="tl">'+titles.map(function(t){return '<option value="'+esc(t)+'">'}).join('')+'</datalist><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn ghost sm" id="td">اليوم</button>'+(ok?'<button class="btn ghost sm" id="allp">الكل حاضر</button><button class="btn ghost sm" id="nonep">مسح الكل</button>':'')+'</div><div class="alert" id="cnt" style="background:var(--bg);color:var(--ink)">'+(s?'':'اجتماع جديد: ')+'حاضر: '+c+' من '+S.people.length+'</div>';
  if(!S.people.length)h+='<div class="empty">أضف الأسماء أولاً.</div>';
  h+=S.people.map(function(p){return '<label class="item"><input type="checkbox" class="chk" data-a="'+p.id+'" '+(m[p.id]?'checked':'')+dis+'><div class="nm"><b>'+esc(p.full_name)+'</b><small>'+esc(p.group_name||'')+'</small></div></label>'}).join('')+'</div>';
- if(s){var ab=S.people.filter(function(p){return !m[p.id]});if(ab.length)h+='<div class="card"><h2>الغائبون ('+ab.length+')</h2>'+ab.map(function(p){return '<div class="item"><div class="nm"><b>'+esc(p.full_name)+'</b></div>'+(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+(can('followup.create')?'<button class="btn sm" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+'</div>'}).join('')+'</div>'}
+ if(s){var ab=S.people.filter(function(p){return !m[p.id]});if(ab.length)h+='<div class="card"><h2>الغائبون ('+ab.length+')</h2>'+ab.map(function(p){return '<div class="item"><div class="nm"><b><a class="plink" href="#person-'+p.id+'">'+esc(p.full_name)+'</a></b></div>'+(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+(can('followup.create')?'<button class="btn sm" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+'</div>'}).join('')+'</div>'}
  var cn=sessCounts(),hs=S.sessions.slice().sort(function(a,b){return b.meeting_date.localeCompare(a.meeting_date)}).slice(0,40);
  return h+'<div class="card"><h2>اجتماعات سابقة</h2>'+(hs.length?hs.map(function(x){return '<div class="item"><div class="nm"><b>'+esc(x.title)+'</b><small>'+esc(x.meeting_date)+' — حاضر '+cn[x.id]+' من '+S.people.length+'</small></div><button class="btn sm ghost" data-go="'+x.id+'">فتح</button></div>'}).join(''):'<div class="empty">لا توجد اجتماعات مسجّلة.</div>')+'</div>';
 }
@@ -243,7 +287,7 @@ function visits(pre){
  if(can('followup.create'))h+='<div class="card"><h2>تسجيل افتقاد</h2><select id="vp"><option value="">اختر الاسم</option>'+S.people.map(function(p){return '<option value="'+p.id+'"'+(p.id===pre?' selected':'')+'>'+esc(p.full_name)+'</option>'}).join('')+'</select><div class="row"><input type="date" id="vd" value="'+today()+'"><select id="vt"><option value="visit">زيارة</option><option value="call">اتصال</option><option value="message">رسالة</option></select></div><textarea id="vn" rows="3" maxlength="1000" placeholder="ماذا دار؟ وما المطلوب في المرة القادمة؟"></textarea><button class="btn" id="saveV">حفظ الافتقاد</button></div>';
  h+='<div class="card"><h2>آخر الافتقادات</h2>';
  var l=S.visits.slice(0,60);if(!l.length)h+='<div class="empty">لم يُسجَّل افتقاد بعد.</div>';
- return h+l.map(function(v){var ok=can('followup.delete_any')||(v.created_by===me.id&&can('followup.delete_own'));return '<div class="item"><div class="nm"><b>'+esc(pname(v.person_id))+'</b><small>'+esc(v.follow_up_date)+' — '+KIND[v.kind]+(who(v.created_by)?' — بواسطة '+esc(who(v.created_by)):'')+(v.note?' — '+esc(v.note):'')+'</small></div>'+(ok?'<button class="btn sm del" data-dv="'+v.id+'">'+(confirmId===v.id?'تأكيد':'حذف')+'</button>':'')+'</div>'}).join('')+'</div>';
+ return h+l.map(function(v){var ok=can('followup.delete_any')||(v.created_by===me.id&&can('followup.delete_own'));return '<div class="item"><div class="nm"><b><a class="plink" href="#person-'+v.person_id+'">'+esc(pname(v.person_id))+'</a></b><small>'+esc(v.follow_up_date)+' — '+KIND[v.kind]+(who(v.created_by)?' — بواسطة '+esc(who(v.created_by)):'')+(v.note?' — '+esc(v.note):'')+'</small></div>'+(ok?'<button class="btn sm del" data-dv="'+v.id+'">'+(confirmId===v.id?'تأكيد':'حذف')+'</button>':'')+'</div>'}).join('')+'</div>';
 }
 function sentence(l){
  var f=l.actor_gender==='female',d=l.details||{},t=l.entity_type,a=l.action,L=l.entity_label||'',w=l.actor_id?(f?'قامت الخادمة ':'قام الخادم ')+l.actor_name:'النظام';
@@ -297,7 +341,7 @@ async function onClick(e){
  else if(id==='cancelP'){editId=null;paint(true)}
  else if(d.edit){var p=S.people.find(function(x){return x.id===d.edit});editId=d.edit;editVer=p.version;paint(true);window.scrollTo(0,0)}
  else if(d.del){if(confirmId===d.del){var r2=await sb.from('people').update({deleted_at:new Date().toISOString()}).eq('id',d.del);confirmId=null;if(r2.error)err(r2.error);else await loadOne('people')}else confirmId=d.del;paint(true)}
- else if(d.visit){tab='visits';paint(true,d.visit)}
+ else if(d.visit){tab='visits';clearHash();paint(true,d.visit)}
  else if(id==='saveV'){
   var pid=val('vp');if(!pid){toast('اختر الاسم أولاً.');return}
   e.target.disabled=true;
@@ -346,6 +390,8 @@ async function onClick(e){
   if(!ru.data.length){toast('لم يتم الحفظ. تأكد من صلاحياتك.');return}
   userEdit=null;await loadOne('profiles');paint(true);toast('تم حفظ الحساب.');
  }
+ else if(d.pedit){var pp=S.people.find(function(x){return x.id===d.pedit});if(pp){tab='people';editId=pp.id;editVer=pp.version;clearHash();paint(true);window.scrollTo(0,0)}}
+ else if(id==='pall'){showAllS=!showAllS;paint(true)}
  else if(id==='td'){sel=today();paint(true)}
  else if(d.go){var gs=S.sessions.find(function(x){return x.id===d.go});if(gs){sel=gs.meeting_date;selTitle=gs.title;paint(true);window.scrollTo(0,0)}}
  else if(id==='allp'||id==='nonep'){var pr=id==='allp';e.target.disabled=true;var rb=await sb.rpc('save_attendance',{p_date:sel,p_title:selTitle,p_changes:S.people.map(function(p){return{person_id:p.id,present:pr}})});e.target.disabled=false;if(rb.error){err(rb.error);return}if(rb.data)mySess[rb.data]=1;await Promise.all([loadOne('sessions'),loadOne('records')]);paint(true)}
@@ -364,6 +410,8 @@ async function onChange(e){
   await Promise.all([loadOne('sessions'),loadOne('records')]);
  }
  else if(t.id==='dt'){sel=t.value||today();paint(true)}
+ else if(t.id==='ptt'){pTitle=t.value;paint(true)}
+ else if(t.id==='pg'){grpF=t.value;paint(true)}
  else if(t.id==='tt'){selTitle=(t.value.trim()||'الاجتماع').slice(0,80);paint(true)}
  else if(t.id==='imp'&&t.files[0]){var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);if(!o.people)throw 0;if(o.version===2)throw 1;legacy=o;paint(true)}catch(x){toast(x===1?'هذه نسخة جديدة (v2) وليست نسخة قديمة.':'الملف غير صالح.')}};rd.readAsText(t.files[0])}
  }catch(x){err(x)}
