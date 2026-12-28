@@ -385,6 +385,7 @@ function drawMember(){
  var ks=Object.keys(mo).sort().slice(-6),rows=mvRows.slice().reverse();
  root.innerHTML=brandHtml()+'<div class="content" style="padding-top:0"><div class="userbar"><span id="who">'+(f?'المخدومة ':'المخدوم ')+esc(mvInfo.full_name)+'</span><button class="btn ghost sm" id="mref">تحديث</button><button class="btn ghost sm" id="mout">خروج</button></div>'
  +'<div class="hero"><small>'+(new Date().getHours()<12?'صباح الخير':'مساء الخير')+'</small><h2>'+esc(first)+'</h2><p>ربنا يبارك حياتك.</p></div>'
+ +'<div class="card" style="text-align:center"><h2>QR الحضور بتاعك</h2><p class="muted">اعرض الكود ده للخادم المسؤول وانت داخل، هيتسجل حضورك على طول.</p><div id="myqr" style="display:flex;justify-content:center;min-height:220px;align-items:center">جاري تجهيز الكود…</div><button class="btn ghost sm" id="myqrdl" style="margin-top:12px">تحميل الكود صورة</button></div>'
  +'<div class="stats s4"><div><b>'+(st.rate==null?'—':st.rate+'%')+'</b><span>نسبة حضورك</span></div><div><b>'+st.P+'</b><span>مرات الحضور</span></div><div><b>'+st.A+'</b><span>مرات الغياب</span></div><div><b>'+st.N+'</b><span>إجمالي الاجتماعات</span></div></div>'
  +'<div class="card"><h2>تفاصيل</h2>'+[['آخر حضور',st.last||'—'],['حضور متتالٍ حاليًا',st.cur+' اجتماع'],['أطول سلسلة حضور',st.best+' اجتماع']].map(function(r){return '<div class="item"><div class="nm">'+r[0]+'</div><b>'+esc(r[1])+'</b></div>'}).join('')+'</div>'
  +(ks.length?'<div class="card"><h2>حضورك شهريًا</h2><div class="bars">'+ks.map(function(k){var pc=Math.round(mo[k].p/mo[k].n*100);return '<div class="bar"><b>'+pc+'%</b><span style="height:'+Math.max(pc,2)+'%"></span><small>'+k+'</small></div>'}).join('')+'</div></div>':'')
@@ -392,7 +393,7 @@ function drawMember(){
  +'<div class="card" id="ask"><h2>اسأل خادم</h2><p class="muted">اختار الخادم اللي سؤالك يوصله هو بس، ورده هيظهر هنا في صفحتك.</p><select id="qserv"><option value="">اختار الخادم</option>'+mvServants.map(function(s){return '<option value="'+s.id+'">'+esc(s.full_name)+'</option>'}).join('')+'</select><textarea id="qtxt" rows="3" maxlength="2000" placeholder="اكتب سؤالك"></textarea><button class="btn" id="qsend">إرسال السؤال</button>'+(mvQuestions.length?'<h2 style="font-size:16px;margin-top:16px">أسئلتي</h2>'+mvQuestions.map(function(q){return '<div class="item"><div class="nm"><b>'+esc(q.question)+'</b><small>إلى: '+esc(q.servant_name||'')+' — '+esc(String(q.created_at||'').slice(0,10))+'</small>'+(q.answer?'<p style="margin:6px 0 0">الرد: '+esc(q.answer)+'</p>':'<small>لسه مستني الرد</small>')+'</div></div>'}).join(''):'')+'</div>'
   +'<div class="card"><h2>تغيير كلمة السر</h2><input id="mp1" type="password" dir="ltr" autocomplete="new-password" placeholder="كلمة السر الجديدة (8 حروف على الأقل)"><input id="mp2" type="password" dir="ltr" autocomplete="new-password" placeholder="أعد كتابتها"><button class="btn" id="mpw">تغيير</button></div></div><div id="toast" role="status"></div>';
  document.getElementById('mout').onclick=function(){sb.auth.signOut().then(function(){S=null;me=null;loginView()})};
- document.getElementById('mref').onclick=function(){memberPortal()};
+ document.getElementById('mref').onclick=function(){memberPortal()};renderMyQr();
  var ma=document.getElementById('mall');if(ma)ma.onclick=function(){mvAll=!mvAll;drawMember()};
  document.getElementById('qsend').onclick=async function(){var sid=document.getElementById('qserv').value,qt=document.getElementById('qtxt').value.trim();if(!sid||qt.length<2){toast('اختار الخادم واكتب السؤال.');return}this.disabled=true;var r=await sb.rpc('ask_servant',{p_servant:sid,p_question:qt});this.disabled=false;if(r.error){err(r.error);return}toast('وصل سؤالك للخادم.');memberPortal()};
   document.getElementById('mpw').onclick=async function(){var a=document.getElementById('mp1').value,b=document.getElementById('mp2').value;if(a.length<8||a!==b){toast('كلمتا السر غير متطابقتين، أو أقل من 8 حروف.');return}var r=await sb.auth.updateUser({password:a});if(r.error){err(r.error);return}document.getElementById('mp1').value='';document.getElementById('mp2').value='';toast('تم تغيير كلمة السر.')};
@@ -680,6 +681,26 @@ function pdfStaff(u){var vs=S.visits.filter(function(v){return v.created_by===u.
 
 /* ---- QR الحضور ---- */
 function qrText(p){return 'ATH1:'+p.id}
+function downloadQr(name,boxId){
+ var img=document.querySelector('#'+boxId+' img'),cv=document.querySelector('#'+boxId+' canvas');
+ if(!img&&!cv){toast('الكود لسه بيجهز، استنى ثانية.');return}
+ var c=document.createElement('canvas');c.width=640;c.height=800;var x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,640,800);x.fillStyle='#14284b';x.textAlign='center';
+ x.font='bold 34px Tahoma,Arial';x.fillText(name,320,70);
+ x.font='24px Tahoma,Arial';x.fillStyle='#667';x.fillText('اجتماع البابا أثناسيوس للجامعيين',320,115);
+ function done(){x.fillStyle='#667';x.font='22px Tahoma,Arial';x.fillText('اعرض الكود ده عند الدخول لتسجيل حضورك',320,730);var a=document.createElement('a');a.download='QR - '+name+'.png';a.href=c.toDataURL('image/png');a.click()}
+ if(cv){x.drawImage(cv,90,150,460,460);done()}else{var im=new Image();im.onload=function(){x.drawImage(im,90,150,460,460);done()};im.src=img.src}
+}
+async function renderMyQr(){
+ var box=document.getElementById('myqr');if(!box)return;
+ if(typeof QRCode==='undefined'){box.textContent='تعذّر تحميل الكود، تأكد من الإنترنت وحدّث الصفحة.';return}
+ var r=await sb.rpc('get_my_qr');
+ if(r.error||!r.data||!r.data.person_id){box.textContent='الكود لسه مش مفعّل، تواصل مع مسؤول الخدمة.';return}
+ box.innerHTML='';
+ new QRCode(box,{text:'ATH1:'+r.data.person_id,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
+ var b=document.getElementById('myqrdl');
+ if(b)b.onclick=function(){downloadQr(r.data.full_name||mvInfo.full_name,'myqr')};
+}
 function qrOverlay(html){var o=document.createElement('div');o.id='qrov';o.style.cssText='position:fixed;inset:0;background:rgba(10,20,40,.75);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';o.innerHTML='<div style="background:#fff;color:#14284b;border-radius:16px;padding:20px;max-width:420px;width:100%;text-align:center;max-height:92vh;overflow:auto">'+html+'</div>';document.body.appendChild(o);return o}
 function closeQr(){var o=document.getElementById('qrov');if(o)o.remove()}
 function showQr(p){
@@ -687,15 +708,7 @@ function showQr(p){
  var o=qrOverlay('<h2 style="margin:0 0 4px">'+esc(p.full_name)+'</h2><p style="color:#667;margin:0 0 12px">QR حضور اجتماع البابا أثناسيوس للجامعيين</p><div id="qrbox" style="display:flex;justify-content:center"></div><div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button class="btn" id="qrdl">تحميل الصورة</button><button class="btn ghost" id="qrclose">إغلاق</button></div>');
  new QRCode(document.getElementById('qrbox'),{text:qrText(p),width:260,height:260,correctLevel:QRCode.CorrectLevel.M});
  document.getElementById('qrclose').onclick=closeQr;o.onclick=function(e){if(e.target===o)closeQr()};
- document.getElementById('qrdl').onclick=function(){
-  var img=document.querySelector('#qrbox img'),cv=document.querySelector('#qrbox canvas');
-  var c=document.createElement('canvas');c.width=640;c.height=800;var x=c.getContext('2d');
-  x.fillStyle='#fff';x.fillRect(0,0,640,800);x.fillStyle='#14284b';x.textAlign='center';
-  x.font='bold 34px Tahoma,Arial';x.fillText(p.full_name,320,70);
-  x.font='24px Tahoma,Arial';x.fillStyle='#667';x.fillText('اجتماع البابا أثناسيوس للجامعيين',320,115);
-  function done(){x.fillStyle='#667';x.font='22px Tahoma,Arial';x.fillText('اعرض الكود ده عند الدخول لتسجيل حضورك',320,730);var a=document.createElement('a');a.download='QR - '+p.full_name+'.png';a.href=c.toDataURL('image/png');a.click()}
-  if(cv){x.drawImage(cv,90,150,460,460);done()}else if(img){var im=new Image();im.onload=function(){x.drawImage(im,90,150,460,460);done()};im.src=img.src}
- };
+ document.getElementById('qrdl').onclick=function(){downloadQr(p.full_name,'qrbox')};
 }
 function qrSheet(){
  if(typeof QRCode==='undefined'){toast('مكتبة QR لم تُحمّل، تأكد من الإنترنت وحدّث الصفحة.');return}
