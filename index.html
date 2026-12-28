@@ -113,6 +113,37 @@ nav#nav button.on{background:var(--pri);color:var(--onpri)}
 .login-card{width:100%;max-width:400px;margin:0}
 .member-note{max-width:860px;margin:12px auto 0;padding:0 16px}
 
+.att-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.att-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.att-stat b{display:block;font-size:26px;line-height:1.2}
+.att-stat span{color:var(--mute);font-size:13px}
+.att-stat.ok b{color:#3ecf8e}.att-stat.no b{color:#f0716a}
+.att-bar{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.att-bar i{display:block;height:100%;background:linear-gradient(90deg,#3ecf8e,#c9a45c);border-radius:99px;transition:width .3s}
+.att-tools{position:sticky;top:0;z-index:5;background:var(--card);padding:10px 0}
+.att-f{display:flex;gap:6px;margin-top:8px}
+.att-f button{flex:1;padding:9px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}
+.att-f button.on{background:var(--pri);color:#14284b;font-weight:700;border-color:var(--pri)}
+.att-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+@media(min-width:700px){.att-grid{grid-template-columns:1fr 1fr}}
+.attrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);cursor:pointer;margin:0}
+.attrow:hover{border-color:var(--pri)}
+.attrow.on{background:rgba(62,207,142,.12);border-color:#3ecf8e}
+.attrow .chk{width:26px;height:26px;flex:0 0 auto}
+.att-av{width:42px;height:42px;flex:0 0 auto;border-radius:50%;background:var(--pri);color:#14284b;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+.attrow.on .att-av{background:#3ecf8e}
+.att-nm{flex:1;min-width:0}
+.att-nm b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att-nm small{color:var(--mute)}
+.att-pill{flex:0 0 auto;font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.attrow.on .att-pill{background:#3ecf8e;color:#0b2e1f;border-color:#3ecf8e;font-weight:700}
+.att-abs{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:700px){.att-abs{grid-template-columns:1fr 1fr}}
+.att-abs .item{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
+.att-prev{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:700px){.att-prev{grid-template-columns:1fr 1fr}}
+.att-prev .item{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
+.att-prev .att-bar{margin:6px 0 0;height:6px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -127,7 +158,7 @@ window.APP_CONFIG={signup:true,adminFunction:'swift-handler',url:'https://rcyvlc
 <script>
 (function(){
 var URL_=APP_CONFIG.url,KEY_=APP_CONFIG.key;
-var sb=supabase.createClient(URL_,KEY_),S=null,perms={},me=null,tab='home',editId=null,editVer=0,confirmId=null,sel=today(),selTitle='الاجتماع',mySess={},userEdit=null,shownPw=null,viewId=null,prevTab='people',pTitle='',showAllS=false,grpF='',attQ='',userQ='',pf={g:'',n:50},dirty=false,down=false,legacy=null,timers={};
+var sb=supabase.createClient(URL_,KEY_),S=null,perms={},me=null,tab='home',editId=null,editVer=0,confirmId=null,sel=today(),selTitle='الاجتماع',mySess={},userEdit=null,shownPw=null,viewId=null,prevTab='people',pTitle='',showAllS=false,grpF='',attQ='',attF='all',userQ='',pf={g:'',n:50},dirty=false,down=false,legacy=null,timers={};
 var root=document.getElementById('root');
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -487,14 +518,20 @@ function sessCounts(){var m=attMap(),o={};S.sessions.forEach(function(s){var x=m
 function rateTxt(id,ss,m){return ss.length?' — حضر '+ss.filter(function(s){return m[s.id][id]}).length+' من '+ss.length+' اجتماع':''}
 function att(){
  var s=S.sessions.find(function(x){return x.meeting_date===sel&&x.title===selTitle}),m=(s&&attMap()[s.id])||{};
- var c=S.people.filter(function(p){return m[p.id]}).length,ok=can('attendance.record'),dis=ok?'':' disabled',titles=[];
+ var tot=S.people.length,c=S.people.filter(function(p){return m[p.id]}).length,ok=can('attendance.record'),dis=ok?'':' disabled',titles=[];
  S.sessions.forEach(function(x){if(titles.indexOf(x.title)<0)titles.push(x.title)});
- var h='<div class="card"><h2>تسجيل الحضور</h2><div class="row"><input type="date" id="dt" value="'+sel+'"><input id="tt" list="tl" maxlength="80" value="'+esc(selTitle)+'" placeholder="اسم الاجتماع"></div><datalist id="tl">'+titles.map(function(t){return '<option value="'+esc(t)+'">'}).join('')+'</datalist><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn ghost sm" id="td">اليوم</button>'+(ok?'<button class="btn sm" id="scanQr">📷 Scan QR</button>':'')+(ok?'<button class="btn ghost sm" id="allp">الكل حاضر</button><button class="btn ghost sm" id="nonep">مسح الكل</button>':'')+'</div><div class="alert" id="cnt" style="background:var(--bg);color:var(--ink)">'+(s?'':'اجتماع جديد: ')+'حاضر: '+c+' من '+S.people.length+'</div>';
- if(!S.people.length)h+='<div class="empty">أضف الأسماء أولاً.</div>';
- h+='<input id="aq" placeholder="ابحث بالاسم على طول" value="'+esc(attQ)+'">';h+=sortAr(S.people).filter(function(p){return !attQ||p.full_name.indexOf(attQ)>-1}).map(function(p){return '<label class="item"><input type="checkbox" class="chk" data-a="'+p.id+'" '+(m[p.id]?'checked':'')+dis+'><div class="nm"><b>'+esc(p.full_name)+'</b><small>'+esc(p.group_name||'')+'</small></div></label>'}).join('')+'</div>';
- if(s){var ab=sortAr(S.people.filter(function(p){return !m[p.id]}));if(ab.length)h+='<div class="card"><h2>الغائبون ('+ab.length+')</h2>'+ab.map(function(p){return '<div class="item"><div class="nm"><b><a class="plink" href="#person-'+p.id+'">'+esc(p.full_name)+'</a></b></div>'+(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+waBtn(p,'miss','رسالة')+(can('followup.create')?'<button class="btn sm" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+'</div>'}).join('')+'</div>'}
+ var pct=tot?Math.round(c*100/tot):0;
+ var h='<div class="card"><h2>تسجيل الحضور'+(s?'':' <small class="muted">(اجتماع جديد)</small>')+'</h2><div class="row"><input type="date" id="dt" value="'+sel+'"><input id="tt" list="tl" maxlength="80" value="'+esc(selTitle)+'" placeholder="اسم الاجتماع"></div><datalist id="tl">'+titles.map(function(t){return '<option value="'+esc(t)+'">'}).join('')+'</datalist><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" id="td">اليوم</button>'+(ok?'<button class="btn sm" id="scanQr">📷 Scan QR</button><button class="btn ghost sm" id="allp">الكل حاضر</button><button class="btn ghost sm" id="nonep">مسح الكل</button>':'')+'</div>';
+ h+='<div class="att-stats"><div class="att-stat ok"><b>'+c+'</b><span>حاضر</span></div><div class="att-stat no"><b>'+(tot-c)+'</b><span>غائب</span></div><div class="att-stat"><b>'+pct+'٪</b><span>نسبة الحضور من '+tot+'</span></div></div><div class="att-bar"><i style="width:'+pct+'%"></i></div>';
+ h+='<div class="att-tools"><input id="aq" placeholder="🔍 ابحث بالاسم على طول" value="'+esc(attQ)+'" style="margin:0"><div class="att-f">'+[['all','الكل ('+tot+')'],['in','الحاضرون ('+c+')'],['out','الغائبون ('+(tot-c)+')']].map(function(f){return '<button data-af="'+f[0]+'" class="'+(attF===f[0]?'on':'')+'">'+f[1]+'</button>'}).join('')+'</div></div>';
+ if(!tot)h+='<div class="empty">أضف الأسماء أولاً.</div>';
+ var list=sortAr(S.people).filter(function(p){return (!attQ||p.full_name.indexOf(attQ)>-1)&&(attF==='all'||(attF==='in')===!!m[p.id])});
+ h+='<div class="att-grid">'+list.map(function(p){var on=!!m[p.id];return '<label class="attrow'+(on?' on':'')+'"><input type="checkbox" class="chk" data-a="'+p.id+'" '+(on?'checked':'')+dis+'><span class="att-av">'+esc((p.full_name||'؟').trim().charAt(0))+'</span><span class="att-nm"><b>'+esc(p.full_name)+'</b>'+(p.group_name?'<small>'+esc(p.group_name)+'</small>':'')+'</span><span class="att-pill">'+(on?'✓ حاضر':'غائب')+'</span></label>'}).join('')+'</div>';
+ if(tot&&!list.length)h+='<div class="empty">لا توجد أسماء مطابقة.</div>';
+ h+='</div>';
+ if(s){var ab=sortAr(S.people.filter(function(p){return !m[p.id]}));if(ab.length)h+='<div class="card"><h2>الغائبون ('+ab.length+')</h2><div class="att-abs">'+ab.map(function(p){return '<div class="item"><div class="nm"><b><a class="plink" href="#person-'+p.id+'">'+esc(p.full_name)+'</a></b></div>'+(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+waBtn(p,'miss','رسالة')+(can('followup.create')?'<button class="btn sm" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+'</div>'}).join('')+'</div></div>'}
  var cn=sessCounts(),hs=S.sessions.slice().sort(function(a,b){return b.meeting_date.localeCompare(a.meeting_date)}).slice(0,40);
- return h+'<div class="card"><h2>اجتماعات سابقة</h2>'+(hs.length?hs.map(function(x){return '<div class="item"><div class="nm"><b>'+esc(x.title)+'</b><small>'+esc(x.meeting_date)+' — حاضر '+cn[x.id]+' من '+S.people.length+'</small></div><button class="btn sm ghost" data-go="'+x.id+'">فتح</button></div>'}).join(''):'<div class="empty">لا توجد اجتماعات مسجّلة.</div>')+'</div>';
+ return h+'<div class="card"><h2>اجتماعات سابقة</h2>'+(hs.length?'<div class="att-prev">'+hs.map(function(x){var pc=tot?Math.round((cn[x.id]||0)*100/tot):0;return '<div class="item"><div class="nm"><b>'+esc(x.title)+'</b><small>'+esc(x.meeting_date)+' — حاضر '+(cn[x.id]||0)+' من '+tot+' ('+pc+'٪)</small><div class="att-bar"><i style="width:'+pc+'%"></i></div></div><button class="btn sm ghost" data-go="'+x.id+'">فتح</button></div>'}).join('')+'</div>':'<div class="empty">لا توجد اجتماعات مسجّلة.</div>')+'</div>';
 }
 var KIND={visit:'زيارة',call:'اتصال',message:'رسالة'};
 var vf={q:'',by:'',kind:'',from:'',to:'',n:50};
@@ -553,6 +590,7 @@ function val(id){return document.getElementById(id).value}
 async function onClick(e){
  var d=e.target.dataset,id=e.target.id;
  try{
+ if(d.af){attF=d.af;paint(true);return}
  if(id==='saveP'){
   var n=val('fn').trim();if(n.length<2){toast('اكتب الاسم (حرفان على الأقل).');return}
   var rec={meeting_id:curMeeting,full_name:n,phone:val('fp').trim()||null,group_name:val('fg').trim()||null,notes:val('fnote').trim()||null},r;
@@ -652,7 +690,6 @@ async function onChange(e){
  if(t.dataset.a){
   var r=await sb.rpc('save_attendance',{p_date:sel,p_title:selTitle,p_meeting:curMeeting,p_changes:[{person_id:t.dataset.a,present:t.checked}]});
   if(r.error){t.checked=!t.checked;err(r.error);return}if(r.data)mySess[r.data]=1;
-  var c=document.querySelectorAll('.chk:checked').length;document.getElementById('cnt').textContent='حاضر: '+c+' من '+S.people.length;
   await Promise.all([loadOne('sessions'),loadOne('records')]);
  }
  else if(t.id==='dt'){sel=t.value||today();paint(true)}
