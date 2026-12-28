@@ -115,6 +115,8 @@ nav#nav button.on{background:var(--pri);color:var(--onpri)}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 <body>
 <div id="root"></div><div id="toast" role="status"></div>
@@ -454,7 +456,7 @@ function personPage(){
  var vs=S.visits.filter(function(v){return v.person_id===p.id}),lv=vs.length?vs[0].follow_up_date:null;
  var days=lv?Math.max(0,Math.round((new Date(today())-new Date(lv))/864e5)):null;
  var nd=needs().some(function(x){return x.id===p.id});
- var h='<div class="card"><a class="btn ghost sm" href="#">→ رجوع</a><h2 style="margin-top:12px">'+esc(p.full_name)+'</h2><p class="muted">'+(p.group_name?'<span class="tag">'+esc(p.group_name)+'</span> ':'')+esc(p.phone||'')+(bdText(p)?' · عيد الميلاد: '+esc(bdText(p)):'')+'</p>'+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+(nd?'<div class="alert">غاب مرتين ورا بعض ولم تُسجَّل له متابعة منذ ذلك الحين.</div>':'')+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(p.phone?'<a class="btn sm" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+waBtn(p,'miss','رسالة افتقاد')+(bdText(p)?waBtn(p,'bd','تهنئة عيد ميلاد'):'')+(can('followup.create')?'<button class="btn sm ghost" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+(can('people.edit')?'<button class="btn sm ghost" data-pedit="'+p.id+'">تعديل البيانات</button>':'')+(canExport()?'<button class="btn sm ghost" data-xp="'+p.id+'">تصدير Excel</button> <button class="btn sm ghost" data-xppdf="'+p.id+'">تصدير PDF</button>':'')+'</div></div>';
+ var h='<div class="card"><a class="btn ghost sm" href="#">→ رجوع</a><h2 style="margin-top:12px">'+esc(p.full_name)+'</h2><p class="muted">'+(p.group_name?'<span class="tag">'+esc(p.group_name)+'</span> ':'')+esc(p.phone||'')+(bdText(p)?' · عيد الميلاد: '+esc(bdText(p)):'')+'</p>'+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+(nd?'<div class="alert">غاب مرتين ورا بعض ولم تُسجَّل له متابعة منذ ذلك الحين.</div>':'')+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(p.phone?'<a class="btn sm" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+waBtn(p,'miss','رسالة افتقاد')+(bdText(p)?waBtn(p,'bd','تهنئة عيد ميلاد'):'')+(can('followup.create')?'<button class="btn sm ghost" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+(can('people.edit')?'<button class="btn sm ghost" data-pedit="'+p.id+'">تعديل البيانات</button>':'')+'<button class="btn sm ghost" data-qr="'+p.id+'">QR الحضور</button>'+(canExport()?'<button class="btn sm ghost" data-xp="'+p.id+'">تصدير Excel</button> <button class="btn sm ghost" data-xppdf="'+p.id+'">تصدير PDF</button>':'')+'</div></div>';
  h+=acctCard(p);if(titles.length>1)h+='<select id="ptt"><option value="">كل الاجتماعات</option>'+titles.map(function(t){return '<option value="'+esc(t)+'"'+(t===pTitle?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select>';
  h+='<div class="stats s4"><div><b>'+(st.rate==null?'—':st.rate+'%')+'</b><span>نسبة الحضور</span></div><div><b>'+st.P+'</b><span>مرات الحضور</span></div><div><b>'+st.A+'</b><span>مرات الغياب</span></div><div><b>'+st.N+'</b><span>إجمالي الاجتماعات</span></div></div>';
  h+='<div class="card"><h2>تفاصيل</h2>'+[['آخر حضور',st.last||'—'],['حضور متتالٍ حاليًا',st.cur+' اجتماع'],['أطول سلسلة حضور',st.best+' اجتماع'],['غياب متتالٍ حاليًا',st.abs+' اجتماع'],['متوسط مجموعته',ga==null?'—':ga+'%'],['المتوسط العام',oa==null?'—':oa+'%'],['آخر افتقاد',lv?lv+' (منذ '+days+' يومًا)':'لا يوجد']].map(function(r){return '<div class="item"><div class="nm">'+r[0]+'</div><b>'+esc(r[1])+'</b></div>'}).join('')+'</div>';
@@ -470,9 +472,9 @@ function people(q){
  var e=S.people.find(function(x){return x.id===editId})||{},h='';
  if(can('people.create')||editId)h+='<div class="card"><h2>'+(editId?'تعديل بيانات':'إضافة اسم')+'</h2><input id="fn" maxlength="120" placeholder="الاسم" value="'+esc(e.full_name)+'"><div class="row"><input id="fp" maxlength="20" placeholder="رقم الموبايل" inputmode="tel" value="'+esc(e.phone)+'"><input id="fg" maxlength="80" placeholder="المجموعة أو الفصل" value="'+esc(e.group_name)+'"></div>'+extraFields(e)+'<textarea id="fnote" rows="2" maxlength="1000" placeholder="ملاحظات (ظروف، احتياجات، ميعاد مناسب للزيارة)">'+esc(e.notes)+'</textarea><button class="btn" id="saveP">'+(editId?'حفظ التعديل':'إضافة')+'</button> '+(editId?'<button class="btn ghost" id="cancelP">إلغاء</button>':'')+'</div>';
  var rs=doneSessions(),rm=attMap(),list=sortAr(S.people.filter(function(p){return (!q||(p.full_name+(p.group_name||'')+(p.phone||'')).indexOf(q)>-1)&&(!grpF||p.group_name===grpF)&&(!pf.g||p.gender===pf.g)}));
- var gs=[];S.people.forEach(function(p){if(p.group_name&&gs.indexOf(p.group_name)<0)gs.push(p.group_name)});h+='<div class="row"><input id="q" placeholder="بحث بالاسم أو المجموعة" value="'+esc(q)+'"><select id="pg"><option value="">كل المجموعات</option>'+gs.map(function(g){return '<option value="'+esc(g)+'"'+(g===grpF?' selected':'')+'>'+esc(g)+'</option>'}).join('')+'</select></div><div class="row"><select id="pfg"><option value="">مخدومين ومخدومات</option><option value="male"'+(pf.g==='male'?' selected':'')+'>مخدومين</option><option value="female"'+(pf.g==='female'?' selected':'')+'>مخدومات</option></select>'+(canExport()?'<button class="btn ghost sm" id="px">تصدير Excel</button><button class="btn ghost sm" id="ppdf">تصدير PDF</button>':'')+'</div><div class="card"><h2>أسماء المخدومين ('+list.length+')</h2>';
+ var gs=[];S.people.forEach(function(p){if(p.group_name&&gs.indexOf(p.group_name)<0)gs.push(p.group_name)});h+='<div class="row"><input id="q" placeholder="بحث بالاسم أو المجموعة" value="'+esc(q)+'"><select id="pg"><option value="">كل المجموعات</option>'+gs.map(function(g){return '<option value="'+esc(g)+'"'+(g===grpF?' selected':'')+'>'+esc(g)+'</option>'}).join('')+'</select></div><div class="row"><select id="pfg"><option value="">مخدومين ومخدومات</option><option value="male"'+(pf.g==='male'?' selected':'')+'>مخدومين</option><option value="female"'+(pf.g==='female'?' selected':'')+'>مخدومات</option></select>'+(canExport()?'<button class="btn ghost sm" id="px">تصدير Excel</button><button class="btn ghost sm" id="ppdf">تصدير PDF</button><button class="btn ghost sm" id="qrAll">QR الكل للطباعة</button>':'')+'</div><div class="card"><h2>أسماء المخدومين ('+list.length+')</h2>';
  if(!list.length)h+='<div class="empty">لا توجد أسماء.</div>';
- h+=list.length?'<div class="tblwrap"><table class="tbl"><thead><tr><th>الاسم</th><th>المجموعة</th><th>الموبايل</th><th>عيد الميلاد</th><th>الحضور</th><th></th></tr></thead><tbody>'+list.slice(0,pf.n).map(function(p){return '<tr><td data-l="الاسم"><a class="plink" href="#person-'+p.id+'">'+esc(p.full_name)+'</a></td><td data-l="المجموعة">'+esc(p.group_name||'—')+'</td><td data-l="الموبايل">'+esc(p.phone||'—')+'</td><td data-l="عيد الميلاد">'+esc(bdText(p)||'—')+'</td><td data-l="الحضور">'+esc(rateTxt(p.id,rs,rm).replace(' — ','' )||'—')+'</td><td>'+(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">اتصال</a> ':'')+waBtn(p,'miss','رسالة')+(can('people.edit')?' <button class="btn sm ghost" data-edit="'+p.id+'">تعديل</button>':'')+(can('people.delete')?' <button class="btn sm del" data-del="'+p.id+'">'+(confirmId===p.id?'تأكيد الحذف':'حذف')+'</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>'+(list.length>pf.n?'<button class="btn ghost sm" id="pmore" style="margin-top:8px">عرض المزيد ('+(list.length-pf.n)+' متبقي)</button>':''):'';
+ h+=list.length?'<div class="tblwrap"><table class="tbl"><thead><tr><th>الاسم</th><th>المجموعة</th><th>الموبايل</th><th>عيد الميلاد</th><th>الحضور</th><th></th></tr></thead><tbody>'+list.slice(0,pf.n).map(function(p){return '<tr><td data-l="الاسم"><a class="plink" href="#person-'+p.id+'">'+esc(p.full_name)+'</a></td><td data-l="المجموعة">'+esc(p.group_name||'—')+'</td><td data-l="الموبايل">'+esc(p.phone||'—')+'</td><td data-l="عيد الميلاد">'+esc(bdText(p)||'—')+'</td><td data-l="الحضور">'+esc(rateTxt(p.id,rs,rm).replace(' — ','' )||'—')+'</td><td>'+(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">اتصال</a> ':'')+waBtn(p,'miss','رسالة')+' <button class="btn sm ghost" data-qr="'+p.id+'">QR</button>'+(can('people.edit')?' <button class="btn sm ghost" data-edit="'+p.id+'">تعديل</button>':'')+(can('people.delete')?' <button class="btn sm del" data-del="'+p.id+'">'+(confirmId===p.id?'تأكيد الحذف':'حذف')+'</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>'+(list.length>pf.n?'<button class="btn ghost sm" id="pmore" style="margin-top:8px">عرض المزيد ('+(list.length-pf.n)+' متبقي)</button>':''):'';
  return h+'</div>';
 }
 function sessCounts(){var m=attMap(),o={};S.sessions.forEach(function(s){var x=m[s.id]||{};o[s.id]=Object.keys(x).filter(function(k){return x[k]}).length});return o}
@@ -481,7 +483,7 @@ function att(){
  var s=S.sessions.find(function(x){return x.meeting_date===sel&&x.title===selTitle}),m=(s&&attMap()[s.id])||{};
  var c=S.people.filter(function(p){return m[p.id]}).length,ok=can('attendance.record'),dis=ok?'':' disabled',titles=[];
  S.sessions.forEach(function(x){if(titles.indexOf(x.title)<0)titles.push(x.title)});
- var h='<div class="card"><h2>تسجيل الحضور</h2><div class="row"><input type="date" id="dt" value="'+sel+'"><input id="tt" list="tl" maxlength="80" value="'+esc(selTitle)+'" placeholder="اسم الاجتماع"></div><datalist id="tl">'+titles.map(function(t){return '<option value="'+esc(t)+'">'}).join('')+'</datalist><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn ghost sm" id="td">اليوم</button>'+(ok?'<button class="btn ghost sm" id="allp">الكل حاضر</button><button class="btn ghost sm" id="nonep">مسح الكل</button>':'')+'</div><div class="alert" id="cnt" style="background:var(--bg);color:var(--ink)">'+(s?'':'اجتماع جديد: ')+'حاضر: '+c+' من '+S.people.length+'</div>';
+ var h='<div class="card"><h2>تسجيل الحضور</h2><div class="row"><input type="date" id="dt" value="'+sel+'"><input id="tt" list="tl" maxlength="80" value="'+esc(selTitle)+'" placeholder="اسم الاجتماع"></div><datalist id="tl">'+titles.map(function(t){return '<option value="'+esc(t)+'">'}).join('')+'</datalist><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn ghost sm" id="td">اليوم</button>'+(ok?'<button class="btn sm" id="scanQr">📷 Scan QR</button>':'')+(ok?'<button class="btn ghost sm" id="allp">الكل حاضر</button><button class="btn ghost sm" id="nonep">مسح الكل</button>':'')+'</div><div class="alert" id="cnt" style="background:var(--bg);color:var(--ink)">'+(s?'':'اجتماع جديد: ')+'حاضر: '+c+' من '+S.people.length+'</div>';
  if(!S.people.length)h+='<div class="empty">أضف الأسماء أولاً.</div>';
  h+='<input id="aq" placeholder="ابحث بالاسم على طول" value="'+esc(attQ)+'">';h+=sortAr(S.people).filter(function(p){return !attQ||p.full_name.indexOf(attQ)>-1}).map(function(p){return '<label class="item"><input type="checkbox" class="chk" data-a="'+p.id+'" '+(m[p.id]?'checked':'')+dis+'><div class="nm"><b>'+esc(p.full_name)+'</b><small>'+esc(p.group_name||'')+'</small></div></label>'}).join('')+'</div>';
  if(s){var ab=sortAr(S.people.filter(function(p){return !m[p.id]}));if(ab.length)h+='<div class="card"><h2>الغائبون ('+ab.length+')</h2>'+ab.map(function(p){return '<div class="item"><div class="nm"><b><a class="plink" href="#person-'+p.id+'">'+esc(p.full_name)+'</a></b></div>'+(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+waBtn(p,'miss','رسالة')+(can('followup.create')?'<button class="btn sm" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+'</div>'}).join('')+'</div>'}
@@ -630,6 +632,9 @@ async function onClick(e){
  else if(d.xppdf){var pp2=S.people.find(function(x){return x.id===d.xppdf});if(pp2)pdfPerson(pp2)}
  else if(d.xspdf){var uu=S.profiles.find(function(x){return x.id===d.xspdf});if(uu)pdfStaff(uu)}
  else if(d.ans){var tx=document.getElementById('ans-'+d.ans),av=tx?tx.value.trim():'';if(!av){toast('اكتب الرد الأول.');return}e.target.disabled=true;var ra=await sb.from('member_questions').update({answer:av,answered_at:new Date().toISOString()}).eq('id',d.ans).eq('servant_id',me.id);e.target.disabled=false;if(ra.error){err(ra.error);return}await loadOne('questions');paint(true);toast('تم إرسال الرد للمخدوم.')}
+ else if(d.qr){var qp=S.people.find(function(x){return x.id===d.qr});if(qp)showQr(qp)}
+ else if(id==='qrAll'){qrSheet()}
+ else if(id==='scanQr'){startScan()}
  else if(id==='useLs'){try{legacy=JSON.parse(localStorage.getItem('service_followup_v1'));paint(true)}catch(x){toast('البيانات المحلية غير صالحة.')}}
  else if(id==='noImp'){legacy=null;paint(true)}
  else if(id==='doImp'){e.target.disabled=true;await importLegacy();e.target.disabled=false}
@@ -671,6 +676,66 @@ function pdfPeople(){printPdf('أسماء المخدومين',['الاسم','ا�
 function pdfVisits(){var pm={};S.people.forEach(function(p){pm[p.id]=p});printPdf('سجل الافتقاد',['التاريخ','المخدوم','المجموعة','النوع','بواسطة','الملاحظة'],vfilter().map(function(v){var p=pm[v.person_id]||{};return [v.follow_up_date,p.full_name||'',p.group_name||'',KIND[v.kind],who(v.created_by),v.note||'']}))}
 function pdfPerson(p){var st=pstats(p,''),vs=S.visits.filter(function(v){return v.person_id===p.id});printPdf(p.full_name,['البند','القيمة'],[['المجموعة',p.group_name||''],['الموبايل',p.phone||''],['عيد الميلاد',bdText(p)],['نسبة الحضور',st.rate==null?'—':st.rate+'%'],['حضر',st.P],['غاب',st.A],['آخر افتقاد',vs.length?vs[0].follow_up_date:'لا يوجد']])}
 function pdfStaff(u){var vs=S.visits.filter(function(v){return v.created_by===u.id});printPdf(u.full_name,['التاريخ','المخدوم','النوع','الملاحظة'],vs.map(function(v){return [v.follow_up_date,pname(v.person_id),KIND[v.kind],v.note||'']}))}
+
+
+/* ---- QR الحضور ---- */
+function qrText(p){return 'ATH1:'+p.id}
+function qrOverlay(html){var o=document.createElement('div');o.id='qrov';o.style.cssText='position:fixed;inset:0;background:rgba(10,20,40,.75);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';o.innerHTML='<div style="background:#fff;color:#14284b;border-radius:16px;padding:20px;max-width:420px;width:100%;text-align:center;max-height:92vh;overflow:auto">'+html+'</div>';document.body.appendChild(o);return o}
+function closeQr(){var o=document.getElementById('qrov');if(o)o.remove()}
+function showQr(p){
+ if(typeof QRCode==='undefined'){toast('مكتبة QR لم تُحمّل، تأكد من الإنترنت وحدّث الصفحة.');return}
+ var o=qrOverlay('<h2 style="margin:0 0 4px">'+esc(p.full_name)+'</h2><p style="color:#667;margin:0 0 12px">QR حضور اجتماع البابا أثناسيوس للجامعيين</p><div id="qrbox" style="display:flex;justify-content:center"></div><div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button class="btn" id="qrdl">تحميل الصورة</button><button class="btn ghost" id="qrclose">إغلاق</button></div>');
+ new QRCode(document.getElementById('qrbox'),{text:qrText(p),width:260,height:260,correctLevel:QRCode.CorrectLevel.M});
+ document.getElementById('qrclose').onclick=closeQr;o.onclick=function(e){if(e.target===o)closeQr()};
+ document.getElementById('qrdl').onclick=function(){
+  var img=document.querySelector('#qrbox img'),cv=document.querySelector('#qrbox canvas');
+  var c=document.createElement('canvas');c.width=640;c.height=800;var x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,640,800);x.fillStyle='#14284b';x.textAlign='center';
+  x.font='bold 34px Tahoma,Arial';x.fillText(p.full_name,320,70);
+  x.font='24px Tahoma,Arial';x.fillStyle='#667';x.fillText('اجتماع البابا أثناسيوس للجامعيين',320,115);
+  function done(){x.fillStyle='#667';x.font='22px Tahoma,Arial';x.fillText('اعرض الكود ده عند الدخول لتسجيل حضورك',320,730);var a=document.createElement('a');a.download='QR - '+p.full_name+'.png';a.href=c.toDataURL('image/png');a.click()}
+  if(cv){x.drawImage(cv,90,150,460,460);done()}else if(img){var im=new Image();im.onload=function(){x.drawImage(im,90,150,460,460);done()};im.src=img.src}
+ };
+}
+function qrSheet(){
+ if(typeof QRCode==='undefined'){toast('مكتبة QR لم تُحمّل، تأكد من الإنترنت وحدّث الصفحة.');return}
+ var w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة.');return}
+ var list=sortAr(S.people);
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>QR المخدومين</title><style>body{font-family:Tahoma,Arial;color:#14284b}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{border:1px solid #ccd;border-radius:12px;padding:14px;text-align:center;break-inside:avoid}.card b{display:block;margin-bottom:8px}.qr{display:flex;justify-content:center}@media print{button{display:none}}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script></head><body><h2 style="text-align:center">QR حضور المخدومين ('+list.length+')</h2><button onclick="window.print()">طباعة / حفظ PDF</button><div class="grid">'+list.map(function(p,i){return '<div class="card"><b>'+esc(p.full_name)+'</b><div class="qr" id="q'+i+'"></div></div>'}).join('')+'</div><script>var d='+JSON.stringify(list.map(qrText))+';window.onload=function(){d.forEach(function(x,i){new QRCode(document.getElementById("q"+i),{text:x,width:170,height:170,correctLevel:QRCode.CorrectLevel.M})})}<\/script></body></html>');
+ w.document.close();
+}
+var scanner=null,scanBusy=false,lastScan='';
+async function stopScan(){if(scanner){try{await scanner.stop()}catch(e){}try{scanner.clear()}catch(e){}scanner=null}closeQr()}
+function startScan(){
+ if(typeof Html5Qrcode==='undefined'){toast('مكتبة Scan لم تُحمّل، تأكد من الإنترنت وحدّث الصفحة.');return}
+ qrOverlay('<h2 style="margin:0 0 4px">Scan QR الحضور</h2><p style="color:#667;margin:0 0 10px">'+esc(selTitle)+' — '+esc(sel)+'</p><div id="qrreader" style="width:100%"></div><p id="scanmsg" style="min-height:24px;font-weight:bold"></p><button class="btn ghost" id="scanstop">إيقاف الكاميرا</button>');
+ document.getElementById('scanstop').onclick=stopScan;
+ scanner=new Html5Qrcode('qrreader');
+ scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:240,height:240}},onScan,function(){}).catch(function(){var m=document.getElementById('scanmsg');if(m)m.textContent='تعذّر فتح الكاميرا. اسمح للموقع باستخدام الكاميرا من إعدادات المتصفح.'});
+}
+async function onScan(txt){
+ if(scanBusy)return;
+ var id=String(txt||'').trim().replace(/^ATH1:/,'');
+ var p=S.people.find(function(x){return x.id===id});
+ var m=document.getElementById('scanmsg');
+ if(!p){if(m)m.textContent='الكود ده مش تابع لمخدوم متسجل عندنا.';return}
+ if(lastScan===id+sel+selTitle)return;
+ scanBusy=true;lastScan=id+sel+selTitle;
+ try{
+  var s=S.sessions.find(function(x){return x.meeting_date===sel&&x.title===selTitle});
+  var already=s&&attMap()[s.id]&&attMap()[s.id][id];
+  if(already){if(m)m.textContent='⚠️ '+p.full_name+' متسجل حاضر أصلًا.'}
+  else{
+   var r=await sb.rpc('save_attendance',{p_date:sel,p_title:selTitle,p_changes:[{person_id:id,present:true}]});
+   if(r.error)throw r.error;
+   if(r.data)mySess[r.data]=1;
+   if(m)m.textContent='✅ اتسجل حضور '+p.full_name;
+   if(navigator.vibrate)navigator.vibrate(120);
+   await Promise.all([loadOne('sessions'),loadOne('records')]);
+  }
+ }catch(e){lastScan='';if(m)m.textContent='تعذّر التسجيل: '+((e&&e.message)||e)}
+ setTimeout(function(){scanBusy=false},900);
+}
 
 /* ---------- الاستيراد ---------- */
 function msg(t){var m=document.getElementById('msg');if(m)m.textContent=t}
