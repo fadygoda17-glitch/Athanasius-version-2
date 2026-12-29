@@ -370,7 +370,7 @@ function chkProfile(n,ph,g,bd,bm){
  return '';
 }
 function signUpView(){
- gateView('إنشاء حساب جديد','<p class="muted">اكتب بياناتك مرة واحدة، وطلبك يصل للمسؤول ليوافق عليه.</p><input id="sn" placeholder="الاسم الكامل" maxlength="120"><input id="sph" inputmode="tel" maxlength="20" placeholder="رقم الموبايل">'+meetingSel('smeet','')+'<p class="muted" style="margin:0 0 4px">عيد ميلادك (اختياري)</p>'+bdSel('sbd','sbm')+'<input id="sgr" maxlength="80" placeholder="مجموعتك أو فصلك (اختياري)"><input id="se" type="email" dir="ltr" placeholder="البريد الإلكتروني" autocomplete="username"><input id="sp" type="password" dir="ltr" placeholder="كلمة السر (8 حروف على الأقل)" autocomplete="new-password"><input id="sp2" type="password" dir="ltr" placeholder="أعد كتابة كلمة السر" autocomplete="new-password"><div class="alert" id="smsg" style="display:none"></div><button class="btn block" id="sgo">إنشاء الحساب وإرسال الطلب</button><p style="text-align:center;margin-top:12px"><a href="#" id="sback">رجوع لتسجيل الدخول</a></p>');
+ gateView('إنشاء حساب جديد','<p class="muted">اكتب بياناتك مرة واحدة، وطلبك يصل للمسؤول ليوافق عليه.</p><input id="sn" placeholder="الاسم ثلاثي بالعربي" maxlength="120"><p class="muted" style="margin:-4px 0 8px">برجاء كتابة الاسم ثلاثي بالعربي</p><input id="sph" inputmode="tel" maxlength="20" placeholder="رقم الموبايل">'+meetingSel('smeet','')+'<p class="muted" style="margin:0 0 4px">عيد ميلادك (اختياري)</p>'+bdSel('sbd','sbm')+'<input id="sgr" maxlength="80" placeholder="مجموعتك أو فصلك (اختياري)"><input id="se" type="email" dir="ltr" placeholder="البريد الإلكتروني" autocomplete="username"><input id="sp" type="password" dir="ltr" placeholder="كلمة السر (8 حروف على الأقل)" autocomplete="new-password"><input id="sp2" type="password" dir="ltr" placeholder="أعد كتابة كلمة السر" autocomplete="new-password"><div class="alert" id="smsg" style="display:none"></div><button class="btn block" id="sgo">إنشاء الحساب وإرسال الطلب</button><p style="text-align:center;margin-top:12px"><a href="#" id="sback">رجوع لتسجيل الدخول</a></p>');
  document.getElementById('sback').onclick=function(e){e.preventDefault();loginView()};
  document.getElementById('sgo').onclick=async function(){
   var b=this,v=function(i){return document.getElementById(i).value},n=v('sn').trim(),ph=v('sph').trim(),g=null,bd=+v('sbd')||null,bm=+v('sbm')||null,by=+v('sbdy')||null,gr=v('sgr').trim(),meet=v('smeet'),em=v('se').trim().toLowerCase(),p1=v('sp'),p2=v('sp2');
@@ -401,7 +401,7 @@ async function gate(user){
   var ar=await submitReq({name:um.full_name,phone:um.phone,gender:um.gender,note:um.note,bd:um.birth_day,bm:um.birth_month,by:um.birth_year,group:um.group_name,meeting:um.meeting_id});
   if(!ar.error)return start();
  }
- gateView('إكمال طلب الانضمام','<p class="muted">اكتب بياناتك ليتعرّف عليك المسؤول.</p><input id="rn" maxlength="120" placeholder="الاسم الكامل" value="'+esc(um.full_name||'')+'"><input id="rph" inputmode="tel" maxlength="20" placeholder="رقم الموبايل" value="'+esc(um.phone||'')+'"><p class="muted" style="margin:0 0 4px">عيد ميلادك (اختياري)</p>'+bdSel('rbd','rbm',um.birth_day,um.birth_month)+meetingSel('rmeet',um.meeting_id||'')+'<input id="rgr" maxlength="80" placeholder="مجموعتك أو فصلك (اختياري)" value="'+esc(um.group_name||'')+'"><textarea id="rnote" rows="2" maxlength="300" placeholder="ملاحظة للمسؤول (اختياري)"></textarea><div class="alert" id="rmsg" style="display:none"></div><button class="btn block" id="rgo">إرسال الطلب</button><button class="btn block ghost" id="gout" style="margin-top:8px">خروج</button>');
+ gateView('إكمال طلب الانضمام','<p class="muted">اكتب بياناتك ليتعرّف عليك المسؤول.</p><input id="rn" maxlength="120" placeholder="الاسم ثلاثي بالعربي" value="'+esc(um.full_name||'')+'"><input id="rph" inputmode="tel" maxlength="20" placeholder="رقم الموبايل" value="'+esc(um.phone||'')+'"><p class="muted" style="margin:0 0 4px">عيد ميلادك (اختياري)</p>'+bdSel('rbd','rbm',um.birth_day,um.birth_month)+meetingSel('rmeet',um.meeting_id||'')+'<input id="rgr" maxlength="80" placeholder="مجموعتك أو فصلك (اختياري)" value="'+esc(um.group_name||'')+'"><textarea id="rnote" rows="2" maxlength="300" placeholder="ملاحظة للمسؤول (اختياري)"></textarea><div class="alert" id="rmsg" style="display:none"></div><button class="btn block" id="rgo">إرسال الطلب</button><button class="btn block ghost" id="gout" style="margin-top:8px">خروج</button>');
  gateBind();
  document.getElementById('rgo').onclick=async function(){
   var b=this,v=function(i){return document.getElementById(i).value},n=v('rn').trim(),ph=v('rph').trim(),g=null,bd=+v('rbd')||null,bm=+v('rbm')||null,by=+v('rbdy')||null;
@@ -412,7 +412,7 @@ async function gate(user){
   start();
  };
 }
-var mvAll=false,mvRows=[],mvInfo=null,mvServants=[],mvQuestions=[];
+var mvAll=false,mvPage='home',mvRows=[],mvInfo=null,mvServants=[],mvQuestions=[];
 function rowsStats(rows){var P=rows.filter(function(x){return x.present}).length,N=rows.length,cur=0,abs=0,best=0,run=0,last=null,i;for(i=0;i<rows.length;i++){if(rows[i].present){run++;if(run>best)best=run;last=rows[i].s.meeting_date}else run=0}for(i=rows.length-1;i>=0&&rows[i].present;i--)cur++;for(i=rows.length-1;i>=0&&!rows[i].present;i--)abs++;return{N:N,P:P,A:N-P,rate:N?Math.round(P/N*100):null,cur:cur,abs:abs,best:best,last:last}}
 async function memberPortal(){
  var a=await sb.rpc('get_my_member'),b=await sb.rpc('get_my_attendance');
@@ -420,11 +420,34 @@ async function memberPortal(){
  mvInfo=a.data;var qs=await sb.rpc('get_my_questions');mvQuestions=qs.error?[]:(qs.data||[]);var sv=await sb.rpc('get_servants_for_questions');mvServants=sv.error?[]:(sv.data||[]);mvRows=(b.data||[]).slice().sort(function(x,y){return x.meeting_date.localeCompare(y.meeting_date)}).map(function(x){return{s:{meeting_date:x.meeting_date,title:x.title},present:!!x.present}});
  drawMember();
 }
+function drawMemberData(f){
+ var v=function(k){return esc(mvInfo[k]||'')};
+ root.innerHTML=brandHtml()+'<div class="content" style="padding-top:0"><div class="userbar"><span id="who">'+(f?'المخدومة ':'المخدوم ')+esc(mvInfo.full_name)+'</span><button class="btn ghost sm" id="mhome">الرئيسية</button><button class="btn sm" id="mdata">بياناتي</button><button class="btn ghost sm" id="mout">خروج</button></div>'
+ +'<div class="card"><h2>بياناتي</h2><p class="muted">املأ بياناتك هنا، وهتوصل للخدام المسؤولين عنك.</p>'
+ +'<label>العنوان</label><input id="daddr" maxlength="300" placeholder="العنوان بالتفصيل" value="'+v('address')+'">'
+ +'<label>أب الاعتراف</label><input id="dfather" maxlength="120" placeholder="اسم أب الاعتراف" value="'+v('confession_father')+'">'
+ +'<label>كنيسة أب الاعتراف</label><input id="dchurch" maxlength="160" placeholder="اسم الكنيسة" value="'+v('confession_church')+'">'
+ +'<label>العام الدراسي</label><input id="dyear" maxlength="60" placeholder="مثال: الفرقة الثانية" value="'+v('academic_year')+'">'
+ +'<label>الكلية أو المعهد</label><input id="dfac" maxlength="160" placeholder="اسم الكلية أو المعهد" value="'+v('faculty')+'">'
+ +'<button class="btn block" id="dsave">حفظ البيانات</button></div></div><div id="toast" role="status"></div>';
+ document.getElementById('mout').onclick=function(){sb.auth.signOut().then(function(){S=null;me=null;loginView()})};
+ document.getElementById('mhome').onclick=function(){mvPage='home';drawMember()};
+ document.getElementById('dsave').onclick=async function(){
+  var g=function(i){return document.getElementById(i).value.trim()};
+  this.disabled=true;
+  var r=await sb.rpc('update_my_details',{p_address:g('daddr'),p_confession_father:g('dfather'),p_confession_church:g('dchurch'),p_academic_year:g('dyear'),p_faculty:g('dfac')});
+  this.disabled=false;
+  if(r.error){err(r.error);return}
+  mvInfo.address=g('daddr');mvInfo.confession_father=g('dfather');mvInfo.confession_church=g('dchurch');mvInfo.academic_year=g('dyear');mvInfo.faculty=g('dfac');
+  toast('تم حفظ بياناتك، ربنا يباركك.');
+ };
+}
 function drawMember(){
  var f=mvInfo.gender==='female',first=String(mvInfo.full_name||'').trim().split(/\s+/)[0],st=rowsStats(mvRows),mo={};
  mvRows.forEach(function(x){var k=x.s.meeting_date.slice(0,7);mo[k]=mo[k]||{p:0,n:0};mo[k].n++;if(x.present)mo[k].p++});
  var ks=Object.keys(mo).sort().slice(-6),rows=mvRows.slice().reverse();
- root.innerHTML=brandHtml()+'<div class="content" style="padding-top:0"><div class="userbar"><span id="who">'+(f?'المخدومة ':'المخدوم ')+esc(mvInfo.full_name)+'</span><button class="btn ghost sm" id="mref">تحديث</button><button class="btn ghost sm" id="mout">خروج</button></div>'
+ if(mvPage==='data')return drawMemberData(f);
+ root.innerHTML=brandHtml()+'<div class="content" style="padding-top:0"><div class="userbar"><span id="who">'+(f?'المخدومة ':'المخدوم ')+esc(mvInfo.full_name)+'</span><button class="btn '+(mvPage==='home'?'':'ghost ')+'sm" id="mhome">الرئيسية</button><button class="btn '+(mvPage==='data'?'':'ghost ')+'sm" id="mdata">بياناتي</button><button class="btn ghost sm" id="mref">تحديث</button><button class="btn ghost sm" id="mout">خروج</button></div>'
  +'<div class="hero"><small>'+(new Date().getHours()<12?'صباح الخير':'مساء الخير')+'</small><h2>'+esc(first)+'</h2><p>ربنا يبارك حياتك.</p></div>'
  +'<div class="card" style="text-align:center"><h2>QR الحضور بتاعك</h2><p class="muted">اعرض الكود ده للخادم المسؤول وانت داخل، هيتسجل حضورك على طول.</p><div id="myqr" style="display:flex;justify-content:center;min-height:220px;align-items:center">جاري تجهيز الكود…</div><button class="btn ghost sm" id="myqrdl" style="margin-top:12px">تحميل الكود صورة</button></div>'
  +'<div class="stats s4"><div><b>⭐ '+st.P+'</b><span>نقطك (نقطة لكل حضور)</span></div><div><b>'+(st.rate==null?'—':st.rate+'%')+'</b><span>نسبة حضورك</span></div><div><b>'+st.P+'</b><span>مرات الحضور</span></div><div><b>'+st.A+'</b><span>مرات الغياب</span></div><div><b>'+st.N+'</b><span>إجمالي الاجتماعات</span></div></div>'
@@ -434,7 +457,7 @@ function drawMember(){
  +'<div class="card" id="ask"><h2>اسأل خادم</h2><p class="muted">اختار الخادم اللي سؤالك يوصله هو بس، ورده هيظهر هنا في صفحتك.</p><select id="qserv"><option value="">اختار الخادم</option>'+mvServants.map(function(s){return '<option value="'+s.id+'">'+esc(s.full_name)+'</option>'}).join('')+'</select><textarea id="qtxt" rows="3" maxlength="2000" placeholder="اكتب سؤالك"></textarea><button class="btn" id="qsend">إرسال السؤال</button>'+(mvQuestions.length?'<h2 style="font-size:16px;margin-top:16px">أسئلتي</h2>'+mvQuestions.map(function(q){return '<div class="item"><div class="nm"><b>'+esc(q.question)+'</b><small>إلى: '+esc(q.servant_name||'')+' — '+esc(String(q.created_at||'').slice(0,10))+'</small>'+(q.answer?'<p style="margin:6px 0 0">الرد: '+esc(q.answer)+'</p>':'<small>لسه مستني الرد</small>')+'</div></div>'}).join(''):'')+'</div>'
   +'</div><div id="toast" role="status"></div>';
  document.getElementById('mout').onclick=function(){sb.auth.signOut().then(function(){S=null;me=null;loginView()})};
- document.getElementById('mref').onclick=function(){memberPortal()};renderMyQr();
+ document.getElementById('mref').onclick=function(){memberPortal()};document.getElementById('mhome').onclick=function(){mvPage='home';drawMember()};document.getElementById('mdata').onclick=function(){mvPage='data';drawMember()};renderMyQr();
  var ma=document.getElementById('mall');if(ma)ma.onclick=function(){mvAll=!mvAll;drawMember()};
  document.getElementById('qsend').onclick=async function(){var sid=document.getElementById('qserv').value,qt=document.getElementById('qtxt').value.trim();if(!sid||qt.length<2){toast('اختار الخادم واكتب السؤال.');return}this.disabled=true;var r=await sb.rpc('ask_servant',{p_servant:sid,p_question:qt});this.disabled=false;if(r.error){err(r.error);return}toast('وصل سؤالك للخادم.');memberPortal()};
   }
@@ -500,7 +523,7 @@ function personPage(){
  var h='<div class="card"><a class="btn ghost sm" href="#">→ رجوع</a><h2 style="margin-top:12px">'+esc(p.full_name)+'</h2><p class="muted">'+(p.group_name?'<span class="tag">'+esc(p.group_name)+'</span> ':'')+esc(p.phone||'')+(bdText(p)?' · عيد الميلاد: '+esc(bdText(p)):'')+'</p>'+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+(nd?'<div class="alert">غاب مرتين ورا بعض ولم تُسجَّل له متابعة منذ ذلك الحين.</div>':'')+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(p.phone?'<a class="btn sm" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+waBtn(p,'miss','رسالة افتقاد')+(bdText(p)?waBtn(p,'bd','تهنئة عيد ميلاد'):'')+(can('followup.create')?'<button class="btn sm ghost" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+(can('people.edit')?'<button class="btn sm ghost" data-pedit="'+p.id+'">تعديل البيانات</button>':'')+'<button class="btn sm ghost" data-qr="'+p.id+'">QR الحضور</button>'+(canExport()?'<button class="btn sm ghost" data-xp="'+p.id+'">تصدير Excel</button> <button class="btn sm ghost" data-xppdf="'+p.id+'">تصدير PDF</button>':'')+'</div></div>';
  h+=acctCard(p);if(titles.length>1)h+='<select id="ptt"><option value="">كل الاجتماعات</option>'+titles.map(function(t){return '<option value="'+esc(t)+'"'+(t===pTitle?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select>';
  h+='<div class="stats s4"><div><b>⭐ '+pts(p.id)+'</b><span>النقط (نقطة لكل حضور)</span></div><div><b>'+(st.rate==null?'—':st.rate+'%')+'</b><span>نسبة الحضور</span></div><div><b>'+st.P+'</b><span>مرات الحضور</span></div><div><b>'+st.A+'</b><span>مرات الغياب</span></div><div><b>'+st.N+'</b><span>إجمالي الاجتماعات</span></div></div>';
- h+='<div class="card"><h2>تفاصيل</h2>'+[['آخر حضور',st.last||'—'],['حضور متتالٍ حاليًا',st.cur+' اجتماع'],['أطول سلسلة حضور',st.best+' اجتماع'],['غياب متتالٍ حاليًا',st.abs+' اجتماع'],['متوسط مجموعته',ga==null?'—':ga+'%'],['المتوسط العام',oa==null?'—':oa+'%'],['آخر افتقاد',lv?lv+' (منذ '+days+' يومًا)':'لا يوجد']].map(function(r){return '<div class="item"><div class="nm">'+r[0]+'</div><b>'+esc(r[1])+'</b></div>'}).join('')+'</div>';
+ h+='<div class="card"><h2>تفاصيل</h2>'+[['آخر حضور',st.last||'—'],['حضور متتالٍ حاليًا',st.cur+' اجتماع'],['أطول سلسلة حضور',st.best+' اجتماع'],['غياب متتالٍ حاليًا',st.abs+' اجتماع'],['متوسط مجموعته',ga==null?'—':ga+'%'],['المتوسط العام',oa==null?'—':oa+'%'],['آخر افتقاد',lv?lv+' (منذ '+days+' يومًا)':'لا يوجد'],['العنوان',p.address||'—'],['أب الاعتراف',p.confession_father||'—'],['كنيسة أب الاعتراف',p.confession_church||'—'],['العام الدراسي',p.academic_year||'—'],['الكلية أو المعهد',p.faculty||'—']].map(function(r){return '<div class="item"><div class="nm">'+r[0]+'</div><b>'+esc(r[1])+'</b></div>'}).join('')+'</div>';
  var mo={};st.rows.forEach(function(x){var k=x.s.meeting_date.slice(0,7);mo[k]=mo[k]||{p:0,n:0};mo[k].n++;if(x.present)mo[k].p++});
  var ks=Object.keys(mo).sort().slice(-6);
  if(ks.length)h+='<div class="card"><h2>الحضور شهريًا</h2><div class="bars">'+ks.map(function(k){var pc=Math.round(mo[k].p/mo[k].n*100);return '<div class="bar"><b>'+pc+'%</b><span style="height:'+Math.max(pc,2)+'%"></span><small>'+k+'</small></div>'}).join('')+'</div></div>';
