@@ -158,6 +158,39 @@ nav#nav button.on{background:var(--pri);color:var(--onpri)}
 .dtl.good .ic{background:rgba(107,122,74,.18)}
 .dtl .bar2{height:6px;border-radius:99px;background:var(--line);margin-top:7px;overflow:hidden}.dtl .bar2 i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),#d3b062)}
 @media(max-width:520px){.dtl-grid{grid-template-columns:1fr 1fr}.dtl{padding:10px}.dtl .ic{width:32px;height:32px;font-size:16px;border-radius:10px}.dtl b{font-size:14.5px}}
+.pp-hero{background:linear-gradient(150deg,#1b3560,#14284b 55%,#0d1c36);color:#f3ead2;border:1px solid rgba(211,176,98,.35);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.pp-hero h2{color:#fff;font-size:24px;margin:0}
+.pp-top{display:flex;gap:14px;align-items:center}
+.pp-av{flex:none;width:62px;height:62px;border-radius:20px;display:grid;place-items:center;font-size:28px;font-weight:800;color:#14284b;background:linear-gradient(150deg,#e8cf8f,#c9a24d)}
+.pp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.pp-chip{font-size:12.5px;padding:2px 11px;border-radius:99px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);color:#e9e2cf}
+.pp-notes{margin:12px 0 0;color:#d8dfef}
+.pp-hero .alert{margin-top:12px}
+.pp-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pp-acts .btn.ghost{background:rgba(255,255,255,.08);color:#f3ead2;border-color:rgba(255,255,255,.25)}
+.pp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-bottom:14px}
+.pp-stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center;box-shadow:var(--shadow)}
+.pp-stat .ic{font-size:20px}.pp-stat b{display:block;font-size:26px;line-height:1.35;color:var(--navy)}
+@media(prefers-color-scheme:dark){.pp-stat b{color:var(--gold)}}
+.pp-stat span{font-size:12.5px;color:var(--mute)}
+.pp-stat.hl{background:linear-gradient(160deg,rgba(176,141,60,.20),rgba(176,141,60,.04));border-color:rgba(176,141,60,.5)}
+.pp-sess{display:flex;flex-direction:column;gap:9px}
+.pp-row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:linear-gradient(160deg,rgba(107,122,74,.08),transparent 60%)}
+.pp-row.abs{background:linear-gradient(160deg,rgba(166,58,47,.07),transparent 60%)}
+.pp-date{flex:none;width:52px;text-align:center;border-radius:12px;padding:5px 0;background:rgba(176,141,60,.15)}
+.pp-date b{display:block;font-size:19px;line-height:1.25}.pp-date small{font-size:11.5px;color:var(--mute)}
+.pp-row .tt{flex:1;min-width:0}.pp-row .tt b{display:block;line-height:1.6}.pp-row .tt small{color:var(--mute);font-size:12.5px}
+.pp-pill{flex:none;font-size:13px;font-weight:800;padding:3px 14px;border-radius:99px}
+.pp-pill.ok{background:rgba(76,154,106,.18);color:#2f7d4f}.pp-pill.no{background:rgba(166,58,47,.13);color:var(--danger)}
+@media(prefers-color-scheme:dark){.pp-pill.ok{color:#7fd1a0}}
+.pp-bars{display:flex;gap:10px;align-items:flex-end;height:160px;padding-top:6px}
+.pp-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mute);gap:5px}
+.pp-bar i{display:block;width:100%;max-width:46px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#d3b062,#b08d3c);min-height:4px}
+.pp-bar b{color:var(--ink);font-size:12.5px}
+.pp-visit{display:flex;gap:12px;border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:9px;background:linear-gradient(160deg,rgba(176,141,60,.09),transparent 60%)}
+.pp-visit .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(176,141,60,.16);font-size:18px}
+.pp-visit small{color:var(--mute);display:block;line-height:1.7}
+@media(max-width:520px){.pp-hero h2{font-size:20px}.pp-av{width:52px;height:52px;font-size:23px;border-radius:16px}.pp-stats{grid-template-columns:repeat(3,1fr)}.pp-stat b{font-size:21px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -531,9 +564,10 @@ function personPage(){
  var vs=S.visits.filter(function(v){return v.person_id===p.id}),lv=vs.length?vs[0].follow_up_date:null;
  var days=lv?Math.max(0,Math.round((new Date(today())-new Date(lv))/864e5)):null;
  var nd=needs().some(function(x){return x.id===p.id});
- var h='<div class="card"><a class="btn ghost sm" href="#">→ رجوع</a><h2 style="margin-top:12px">'+esc(p.full_name)+'</h2><p class="muted">'+(p.group_name?'<span class="tag">'+esc(p.group_name)+'</span> ':'')+esc(p.phone||'')+(bdText(p)?' · عيد الميلاد: '+esc(bdText(p)):'')+'</p>'+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+(nd?'<div class="alert">غاب مرتين ورا بعض ولم تُسجَّل له متابعة منذ ذلك الحين.</div>':'')+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(p.phone?'<a class="btn sm" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+waBtn(p,'miss','رسالة افتقاد')+(bdText(p)?waBtn(p,'bd','تهنئة عيد ميلاد'):'')+(can('followup.create')?'<button class="btn sm ghost" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+(can('people.edit')?'<button class="btn sm ghost" data-pedit="'+p.id+'">تعديل البيانات</button>':'')+'<button class="btn sm ghost" data-qr="'+p.id+'">QR الحضور</button>'+(canExport()?'<button class="btn sm ghost" data-xp="'+p.id+'">تصدير Excel</button> <button class="btn sm ghost" data-xppdf="'+p.id+'">تصدير PDF</button>':'')+'</div></div>';
+ var ini=(p.full_name||'؟').trim().charAt(0);
+ var h='<div class="pp-hero"><a class="btn ghost sm" href="#">→ رجوع</a><div class="pp-top" style="margin-top:12px"><div class="pp-av">'+esc(ini)+'</div><div style="min-width:0"><h2>'+esc(p.full_name)+'</h2><div class="pp-chips">'+(p.group_name?'<span class="pp-chip">👥 '+esc(p.group_name)+'</span>':'')+(p.phone?'<span class="pp-chip" dir="ltr">📱 '+esc(p.phone)+'</span>':'')+(bdText(p)?'<span class="pp-chip">🎂 '+esc(bdText(p))+'</span>':'')+'</div></div></div>'+(p.notes?'<p class="pp-notes">📝 '+esc(p.notes)+'</p>':'')+(nd?'<div class="alert">⚠️ غاب مرتين ورا بعض ولم تُسجَّل له متابعة منذ ذلك الحين.</div>':'')+'<div class="pp-acts">'+(p.phone?'<a class="btn sm" href="tel:'+esc(p.phone)+'">📞 اتصال</a>':'')+waBtn(p,'miss','رسالة افتقاد')+(bdText(p)?waBtn(p,'bd','تهنئة عيد ميلاد'):'')+(can('followup.create')?'<button class="btn sm ghost" data-visit="'+p.id+'">🤝 سجّل افتقاد</button>':'')+(can('people.edit')?'<button class="btn sm ghost" data-pedit="'+p.id+'">✏️ تعديل البيانات</button>':'')+'<button class="btn sm ghost" data-qr="'+p.id+'">▦ QR الحضور</button>'+(canExport()?'<button class="btn sm ghost" data-xp="'+p.id+'">تصدير Excel</button> <button class="btn sm ghost" data-xppdf="'+p.id+'">تصدير PDF</button>':'')+'</div></div>';
  h+=acctCard(p);if(titles.length>1)h+='<select id="ptt"><option value="">كل الاجتماعات</option>'+titles.map(function(t){return '<option value="'+esc(t)+'"'+(t===pTitle?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select>';
- h+='<div class="stats s4"><div><b>⭐ '+pts(p.id)+'</b><span>النقط (نقطة لكل حضور)</span></div><div><b>'+(st.rate==null?'—':st.rate+'%')+'</b><span>نسبة الحضور</span></div><div><b>'+st.P+'</b><span>مرات الحضور</span></div><div><b>'+st.A+'</b><span>مرات الغياب</span></div><div><b>'+st.N+'</b><span>إجمالي الاجتماعات</span></div></div>';
+ h+='<div class="pp-stats"><div class="pp-stat hl"><span class="ic">⭐</span><b>'+pts(p.id)+'</b><span>النقط</span></div><div class="pp-stat hl"><span class="ic">📈</span><b>'+(st.rate==null?'—':st.rate+'%')+'</b><span>نسبة الحضور</span></div><div class="pp-stat"><span class="ic">✅</span><b>'+st.P+'</b><span>مرات الحضور</span></div><div class="pp-stat"><span class="ic">🌙</span><b>'+st.A+'</b><span>مرات الغياب</span></div><div class="pp-stat"><span class="ic">🗓️</span><b>'+st.N+'</b><span>إجمالي الاجتماعات</span></div></div>';
  var dtl=function(ic,lb,val,cls,pc){return '<div class="dtl '+(cls||'')+'"><span class="ic">'+ic+'</span><div style="flex:1;min-width:0"><small>'+lb+'</small>'+(val?'<b>'+esc(val)+'</b>':'<b class="empty">غير مسجّل</b>')+(pc==null?'':'<div class="bar2"><i style="width:'+Math.max(0,Math.min(100,pc))+'%"></i></div>')+'</div></div>'};
   h+='<div class="card"><h2>تفاصيل</h2>'
    +'<div class="dtl-sec">متابعة الحضور والافتقاد</div><div class="dtl-grid">'
@@ -553,10 +587,11 @@ function personPage(){
    +'</div></div>';
  var mo={};st.rows.forEach(function(x){var k=x.s.meeting_date.slice(0,7);mo[k]=mo[k]||{p:0,n:0};mo[k].n++;if(x.present)mo[k].p++});
  var ks=Object.keys(mo).sort().slice(-6);
- if(ks.length)h+='<div class="card"><h2>الحضور شهريًا</h2><div class="bars">'+ks.map(function(k){var pc=Math.round(mo[k].p/mo[k].n*100);return '<div class="bar"><b>'+pc+'%</b><span style="height:'+Math.max(pc,2)+'%"></span><small>'+k+'</small></div>'}).join('')+'</div></div>';
+ var MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+ if(ks.length)h+='<div class="card"><h2>الحضور شهريًا</h2><div class="pp-bars">'+ks.map(function(k){var pc=Math.round(mo[k].p/mo[k].n*100);return '<div class="pp-bar"><b>'+pc+'%</b><i style="height:'+Math.max(pc,3)+'%"></i><small>'+MN[+k.slice(5,7)-1]+'</small><small>'+mo[k].p+' من '+mo[k].n+'</small></div>'}).join('')+'</div></div>';
  var rows=st.rows.slice().reverse();
- h+='<div class="card"><h2>سجل الاجتماعات</h2>'+(rows.length?rows.slice(0,showAllS?9999:12).map(function(x){return '<div class="item"><div class="nm"><b>'+esc(x.s.title)+'</b><small>'+esc(x.s.meeting_date)+'</small></div><span class="pill '+(x.present?'ok':'no')+'">'+(x.present?'حضر':'غاب')+'</span></div>'}).join('')+(rows.length>12?'<button class="btn ghost sm" id="pall" style="margin-top:8px">'+(showAllS?'عرض الأحدث فقط':'عرض الكل ('+rows.length+')')+'</button>':''):'<div class="empty">لا توجد اجتماعات مسجّلة بعد.</div>')+'</div>';
- h+='<div class="card"><h2>الافتقاد والمتابعة ('+vs.length+')</h2>'+(vs.length?vs.slice(0,30).map(function(v){return '<div class="item"><div class="nm"><b>'+KIND[v.kind]+' — <bdi>'+esc(v.follow_up_date)+'</bdi></b><small>'+(who(v.created_by)?'بواسطة '+esc(who(v.created_by)):'')+(v.note?' — '+esc(v.note):'')+'</small></div></div>'}).join(''):'<div class="empty">لا توجد متابعات مسجّلة.</div>')+'</div>';
+ h+='<div class="card"><h2>سجل الاجتماعات</h2>'+(rows.length?'<div class="pp-sess">'+rows.slice(0,showAllS?9999:12).map(function(x){var d=x.s.meeting_date;return '<div class="pp-row'+(x.present?'':' abs')+'"><div class="pp-date"><b>'+(+d.slice(8,10))+'</b><small>'+MN[+d.slice(5,7)-1]+'</small></div><div class="tt"><b>'+esc(x.s.title)+'</b><small>'+esc(d)+'</small></div><span class="pp-pill '+(x.present?'ok':'no')+'">'+(x.present?'✓ حضر':'✕ غاب')+'</span></div>'}).join('')+'</div>'+(rows.length>12?'<button class="btn ghost sm" id="pall" style="margin-top:10px">'+(showAllS?'عرض الأحدث فقط':'عرض الكل ('+rows.length+')')+'</button>':''):'<div class="empty">لا توجد اجتماعات مسجّلة بعد.</div>')+'</div>';
+ h+='<div class="card"><h2>الافتقاد والمتابعة ('+vs.length+')</h2>'+(vs.length?vs.slice(0,30).map(function(v){return '<div class="pp-visit"><span class="ic">🤝</span><div style="min-width:0"><b>'+KIND[v.kind]+' — <bdi>'+esc(v.follow_up_date)+'</bdi></b><small>'+(who(v.created_by)?'بواسطة '+esc(who(v.created_by)):'')+(v.note?' · '+esc(v.note):'')+'</small></div></div>'}).join(''):'<div class="empty">لا توجد متابعات مسجّلة.</div>')+'</div>';
  return h;
 }
 function people(q){
