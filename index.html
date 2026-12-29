@@ -765,15 +765,15 @@ function pdfStaff(u){var vs=S.visits.filter(function(v){return v.created_by===u.
 /* ---- QR الحضور ---- */
 function qrText(p){return 'ATH1:'+p.id}
 function sqrText(p){return 'SRV1:'+p.id}
-function showServantQr(p){if(typeof QRCode==='undefined'){toast('مكتبة QR لم تُحمّل، تأكد من الإنترنت وحدّث الصفحة.');return}var o=qrOverlay('<h2 style="margin:0 0 4px">'+esc(p.full_name)+'</h2><p style="color:#667;margin:0 0 12px">QR حضور الخدام — '+esc(meetingName())+'</p><div id="qrbox" style="display:flex;justify-content:center"></div><div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button class="btn" id="qrdl">تحميل الصورة</button><button class="btn ghost" id="qrclose">إغلاق</button></div>');new QRCode(document.getElementById('qrbox'),{text:sqrText(p),width:260,height:260,correctLevel:QRCode.CorrectLevel.M});document.getElementById('qrclose').onclick=closeQr;o.onclick=function(e){if(e.target===o)closeQr()};document.getElementById('qrdl').onclick=function(){downloadQr(p.full_name,'qrbox')}}
+function showServantQr(p){if(typeof QRCode==='undefined'){toast('مكتبة QR لم تُحمّل، تأكد من الإنترنت وحدّث الصفحة.');return}var o=qrOverlay('<h2 style="margin:0 0 4px">'+esc(p.full_name)+'</h2><p style="color:#667;margin:0 0 12px">QR حضور الخدام — '+esc(MEETINGS[p.meeting_id]||meetingName())+'</p><div id="qrbox" style="display:flex;justify-content:center"></div><div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button class="btn" id="qrdl">تحميل الصورة</button><button class="btn ghost" id="qrclose">إغلاق</button></div>');new QRCode(document.getElementById('qrbox'),{text:sqrText(p),width:260,height:260,correctLevel:QRCode.CorrectLevel.M});document.getElementById('qrclose').onclick=closeQr;o.onclick=function(e){if(e.target===o)closeQr()};document.getElementById('qrdl').onclick=function(){downloadQr(p.full_name,'qrbox',MEETINGS[p.meeting_id]||meetingName())}}
 function qrSheetServants(){if(typeof QRCode==='undefined'){toast('مكتبة QR لم تُحمّل، تأكد من الإنترنت وحدّث الصفحة.');return}var w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة.');return}var list=S.profiles.filter(function(p){return p.is_active&&!p.is_super}).sort(function(a,b){return (a.full_name||'').localeCompare(b.full_name||'','ar')});w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>QR الخدام</title><style>body{font-family:Tahoma,Arial;color:#14284b}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{border:1px solid #ccd;border-radius:12px;padding:14px;text-align:center;break-inside:avoid}.card b{display:block;margin-bottom:8px}.qr{display:flex;justify-content:center}@media print{button{display:none}}</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script></head><body><h2 style="text-align:center">QR حضور الخدام ('+list.length+')</h2><button onclick="window.print()">طباعة / حفظ PDF</button><div class="grid">'+list.map(function(p,i){return '<div class="card"><b>'+esc(p.full_name)+'</b><div class="qr" id="q'+i+'"></div></div>'}).join('')+'</div><script>var d='+JSON.stringify(list.map(sqrText))+';window.onload=function(){d.forEach(function(x,i){new QRCode(document.getElementById("q"+i),{text:x,width:170,height:170,correctLevel:QRCode.CorrectLevel.M})})}<\/script></body></html>');w.document.close()}
-function downloadQr(name,boxId){
+function downloadQr(name,boxId,meet){
  var img=document.querySelector('#'+boxId+' img'),cv=document.querySelector('#'+boxId+' canvas');
  if(!img&&!cv){toast('الكود لسه بيجهز، استنى ثانية.');return}
  var c=document.createElement('canvas');c.width=640;c.height=800;var x=c.getContext('2d');
  x.fillStyle='#fff';x.fillRect(0,0,640,800);x.fillStyle='#14284b';x.textAlign='center';
  x.font='bold 34px Tahoma,Arial';x.fillText(name,320,70);
- x.font='24px Tahoma,Arial';x.fillStyle='#667';x.fillText(meetingName(),320,115);
+ x.font='24px Tahoma,Arial';x.fillStyle='#667';x.fillText(meet||meetingName(),320,115);
  function done(){x.fillStyle='#667';x.font='22px Tahoma,Arial';x.fillText('اعرض الكود ده عند الدخول لتسجيل حضورك',320,730);var a=document.createElement('a');a.download='QR - '+name+'.png';a.href=c.toDataURL('image/png');a.click()}
  if(cv){x.drawImage(cv,90,150,460,460);done()}else{var im=new Image();im.onload=function(){x.drawImage(im,90,150,460,460);done()};im.src=img.src}
 }
@@ -791,10 +791,10 @@ function qrOverlay(html){var o=document.createElement('div');o.id='qrov';o.style
 function closeQr(){var o=document.getElementById('qrov');if(o)o.remove()}
 function showQr(p){
  if(typeof QRCode==='undefined'){toast('مكتبة QR لم تُحمّل، تأكد من الإنترنت وحدّث الصفحة.');return}
- var o=qrOverlay('<h2 style="margin:0 0 4px">'+esc(p.full_name)+'</h2><p style="color:#667;margin:0 0 12px">QR حضور اجتماع البابا أثناسيوس للجامعيين</p><div id="qrbox" style="display:flex;justify-content:center"></div><div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button class="btn" id="qrdl">تحميل الصورة</button><button class="btn ghost" id="qrclose">إغلاق</button></div>');
+ var o=qrOverlay('<h2 style="margin:0 0 4px">'+esc(p.full_name)+'</h2><p style="color:#667;margin:0 0 12px">QR حضور '+esc(MEETINGS[p.meeting_id]||meetingName())+'</p><div id="qrbox" style="display:flex;justify-content:center"></div><div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap"><button class="btn" id="qrdl">تحميل الصورة</button><button class="btn ghost" id="qrclose">إغلاق</button></div>');
  new QRCode(document.getElementById('qrbox'),{text:qrText(p),width:260,height:260,correctLevel:QRCode.CorrectLevel.M});
  document.getElementById('qrclose').onclick=closeQr;o.onclick=function(e){if(e.target===o)closeQr()};
- document.getElementById('qrdl').onclick=function(){downloadQr(p.full_name,'qrbox')};
+ document.getElementById('qrdl').onclick=function(){downloadQr(p.full_name,'qrbox',MEETINGS[p.meeting_id]||meetingName())};
 }
 function qrSheet(){
  if(typeof QRCode==='undefined'){toast('مكتبة QR لم تُحمّل، تأكد من الإنترنت وحدّث الصفحة.');return}
