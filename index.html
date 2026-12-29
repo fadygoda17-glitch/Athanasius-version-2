@@ -410,7 +410,11 @@ function extraFields(e){
  if(!S.ext)return '';var ds='<option value="">اليوم</option>',ms='<option value="">الشهر</option>',i;
  for(i=1;i<=31;i++)ds+='<option value="'+i+'"'+(e.birth_day===i?' selected':'')+'>'+i+'</option>';
  MONTHS.forEach(function(m,k){ms+='<option value="'+(k+1)+'"'+(e.birth_month===k+1?' selected':'')+'>'+m+'</option>'});
- var ys=yearOpts(e.birth_year);return '<select id="fgd"><option value="">مخدوم أو مخدومة؟</option><option value="male"'+(e.gender==='male'?' selected':'')+'>مخدوم</option><option value="female"'+(e.gender==='female'?' selected':'')+'>مخدومة</option></select><p class="muted" style="margin:0 0 4px">عيد الميلاد (اختياري)</p><div class="row"><select id="fbd">'+ds+'</select><select id="fbm">'+ms+'</select><select id="fby">'+ys+'</select></div>';
+ var ys=yearOpts(e.birth_year);return '<select id="fgd"><option value="">مخدوم أو مخدومة؟</option><option value="male"'+(e.gender==='male'?' selected':'')+'>مخدوم</option><option value="female"'+(e.gender==='female'?' selected':'')+'>مخدومة</option></select><p class="muted" style="margin:0 0 4px">عيد الميلاد (اختياري)</p><div class="row"><select id="fbd">'+ds+'</select><select id="fbm">'+ms+'</select><select id="fby">'+ys+'</select></div>'
+ +'<p class="muted" style="margin:8px 0 4px">بيانات المخدوم (نفس خانات بياناتي عنده)</p>'
+ +'<input id="faddr" maxlength="300" placeholder="العنوان" value="'+esc(e.address||'')+'">'
+ +'<div class="row"><input id="ffather" maxlength="120" placeholder="أب الاعتراف" value="'+esc(e.confession_father||'')+'"><input id="fchurch" maxlength="160" placeholder="كنيسة أب الاعتراف" value="'+esc(e.confession_church||'')+'"></div>'
+ +'<input id="ffac" maxlength="160" placeholder="الكلية أو المعهد" value="'+esc(e.faculty||'')+'">';
 }
 function bdHtml(){
  if(!S.ext)return '';
@@ -806,7 +810,7 @@ async function onClick(e){
  if(id==='saveP'){
   var n=val('fn').trim();if(n.length<2){toast('اكتب الاسم (حرفان على الأقل).');return}
   var rec={meeting_id:curMeeting,full_name:n,phone:val('fp').trim()||null,group_name:val('fg').trim()||null,notes:val('fnote').trim()||null},r;
-  if(S.ext){var bdd=+val('fbd')||null,bdm=+val('fbm')||null;if(!!bdd!==!!bdm){toast('اختر اليوم والشهر معًا، أو اتركهما فارغين.');return}if(bdd&&bdd>new Date(2024,bdm,0).getDate()){toast('تاريخ عيد الميلاد غير صحيح.');return}rec.gender=val('fgd')||null;rec.birth_day=bdd;rec.birth_month=bdm;rec.birth_year=+val('fby')||null}
+  if(S.ext){var bdd=+val('fbd')||null,bdm=+val('fbm')||null;if(!!bdd!==!!bdm){toast('اختر اليوم والشهر معًا، أو اتركهما فارغين.');return}if(bdd&&bdd>new Date(2024,bdm,0).getDate()){toast('تاريخ عيد الميلاد غير صحيح.');return}rec.gender=val('fgd')||null;rec.birth_day=bdd;rec.birth_month=bdm;rec.birth_year=+val('fby')||null;rec.address=val('faddr').trim()||null;rec.confession_father=val('ffather').trim()||null;rec.confession_church=val('fchurch').trim()||null;rec.faculty=val('ffac').trim()||null;rec.academic_year=val('fg').trim()||null}
   e.target.disabled=true;
   if(editId){r=await sb.from('people').update(rec).eq('id',editId).eq('version',editVer).select();if(!r.error&&!r.data.length){toast('تم تعديل هذا الاسم من خادم آخر. حُدّثت البيانات، راجعها وأعد المحاولة.');editId=null;await loadOne('people');paint(true);return}}
   else r=await sb.from('people').insert(rec).select();
