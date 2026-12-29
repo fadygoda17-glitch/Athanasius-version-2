@@ -723,16 +723,27 @@ function showMap(){
    if(i===withLoc.length&&noLoc.length)h+='<h3 style="margin:14px 0 8px">⏳ لسه ما بعتوش لوكيشن</h3>';
    h+='<div style="border:1px solid #e3e7ef;border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>'+(i+1)+'. '+esc(p.full_name)+'</b>'
     +(p.group_name?' <span class="pl-chip">🎓 '+esc(p.group_name)+'</span>':'')
-    +(x.d!=null?' <span class="pl-chip">📏 '+(x.d<1?Math.round(x.d*1000)+' متر':x.d.toFixed(1)+' كم')+'</span>':'')
+    +(x.d!=null?' <span class="pl-chip">📏 '+(x.d<1?Math.round(x.d*1000)+' متر':x.d.toFixed(1)+' كم')+'</span>':(p.location_url?' <span class="pl-chip" style="color:var(--danger)">📏 المسافة غير معروفة</span>':''))
     +(p.address?'<div style="color:#667;font-size:13.5px">📍 '+esc(p.address)+'</div>':'<div style="color:#a33;font-size:13.5px">لا عنوان مسجّل</div>')
     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">'
     +(p.location_url&&locOk(p.location_url)?locLink(p.location_url):'<span style="color:#a33;font-size:13px">لا لوكيشن</span>')
     +(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">📞 اتصال</a>':'')
-    +waBtn(p,'miss','')+'</div></div>';
+    +waBtn(p,'miss','')
+    +(p.location_url&&x.d==null?'<button class="btn sm ghost" data-coord="'+p.id+'">✏️ حط الإحداثيات</button>':'')
+    +'</div></div>';
   });
   h+='</div><div style="text-align:center;margin-top:12px"><button class="btn ghost" id="mapclose">إغلاق</button></div>';
   o.firstChild.innerHTML=h;
   document.getElementById('mapclose').onclick=closeQr;
+  o.querySelectorAll('[data-coord]').forEach(function(b){b.onclick=async function(){
+   var v=prompt('عشان نعرف نحسب المسافة ونرتب بالأقرب:\n1- دوس «افتح اللوكيشن»\n2- في Google Maps دوس دوسة طويلة على نقطة البيت\n3- هتظهر الإحداثيات فوق، انسخها\n4- الصقها هنا، شكلها كده: 30.123456, 31.123456');
+   if(!v)return;v=v.trim();
+   if(!/^-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+$/.test(v)){toast('الإحداثيات شكلها مش مظبوط، انسخها زي ما ظهرت بالظبط',true);return}
+   var r=await sb.from('people').update({location_url:v}).eq('id',b.dataset.coord);
+   if(r.error){toast('لم يتم الحفظ: '+r.error.message,true);return}
+   var per=S.people.find(function(z){return z.id===b.dataset.coord});if(per)per.location_url=v;
+   toast('اتحفظت، بنعيد الترتيب');closeQr();showMap();
+  }});
  }
  o.onclick=function(e){if(e.target===o)closeQr()};
  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(
