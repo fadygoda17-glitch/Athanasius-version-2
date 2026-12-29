@@ -147,6 +147,17 @@ nav#nav button.on{background:var(--pri);color:var(--onpri)}
 .u-mail{direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
 .u-act{display:flex;gap:6px}
 @media(max-width:640px){.u-head{display:none}.u-row{grid-template-columns:1fr auto}.u-mail{grid-column:1/-1;order:3}}
+.dtl-sec{font-size:13px;font-weight:800;color:var(--gold);letter-spacing:.02em;margin:14px 2px 8px;display:flex;align-items:center;gap:8px}.dtl-sec:first-of-type{margin-top:2px}.dtl-sec:after{content:"";flex:1;height:1px;background:var(--line)}
+.dtl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.dtl{background:linear-gradient(160deg,rgba(176,141,60,.10),rgba(176,141,60,0) 55%);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;min-width:0}
+.dtl .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:rgba(176,141,60,.16)}
+.dtl small{display:block;color:var(--mute);font-size:12.5px;line-height:1.5}
+.dtl b{display:block;font-size:16px;line-height:1.6;word-break:break-word}
+.dtl .empty{color:var(--mute);font-weight:400;font-size:14px}
+.dtl.bad{border-color:rgba(166,58,47,.45)}.dtl.bad .ic{background:rgba(166,58,47,.14)}.dtl.bad b{color:var(--danger)}
+.dtl.good .ic{background:rgba(107,122,74,.18)}
+.dtl .bar2{height:6px;border-radius:99px;background:var(--line);margin-top:7px;overflow:hidden}.dtl .bar2 i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),#d3b062)}
+@media(max-width:520px){.dtl-grid{grid-template-columns:1fr 1fr}.dtl{padding:10px}.dtl .ic{width:32px;height:32px;font-size:16px;border-radius:10px}.dtl b{font-size:14.5px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -523,7 +534,23 @@ function personPage(){
  var h='<div class="card"><a class="btn ghost sm" href="#">→ رجوع</a><h2 style="margin-top:12px">'+esc(p.full_name)+'</h2><p class="muted">'+(p.group_name?'<span class="tag">'+esc(p.group_name)+'</span> ':'')+esc(p.phone||'')+(bdText(p)?' · عيد الميلاد: '+esc(bdText(p)):'')+'</p>'+(p.notes?'<p>'+esc(p.notes)+'</p>':'')+(nd?'<div class="alert">غاب مرتين ورا بعض ولم تُسجَّل له متابعة منذ ذلك الحين.</div>':'')+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(p.phone?'<a class="btn sm" href="tel:'+esc(p.phone)+'">اتصال</a>':'')+waBtn(p,'miss','رسالة افتقاد')+(bdText(p)?waBtn(p,'bd','تهنئة عيد ميلاد'):'')+(can('followup.create')?'<button class="btn sm ghost" data-visit="'+p.id+'">سجّل افتقاد</button>':'')+(can('people.edit')?'<button class="btn sm ghost" data-pedit="'+p.id+'">تعديل البيانات</button>':'')+'<button class="btn sm ghost" data-qr="'+p.id+'">QR الحضور</button>'+(canExport()?'<button class="btn sm ghost" data-xp="'+p.id+'">تصدير Excel</button> <button class="btn sm ghost" data-xppdf="'+p.id+'">تصدير PDF</button>':'')+'</div></div>';
  h+=acctCard(p);if(titles.length>1)h+='<select id="ptt"><option value="">كل الاجتماعات</option>'+titles.map(function(t){return '<option value="'+esc(t)+'"'+(t===pTitle?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select>';
  h+='<div class="stats s4"><div><b>⭐ '+pts(p.id)+'</b><span>النقط (نقطة لكل حضور)</span></div><div><b>'+(st.rate==null?'—':st.rate+'%')+'</b><span>نسبة الحضور</span></div><div><b>'+st.P+'</b><span>مرات الحضور</span></div><div><b>'+st.A+'</b><span>مرات الغياب</span></div><div><b>'+st.N+'</b><span>إجمالي الاجتماعات</span></div></div>';
- h+='<div class="card"><h2>تفاصيل</h2>'+[['آخر حضور',st.last||'—'],['حضور متتالٍ حاليًا',st.cur+' اجتماع'],['أطول سلسلة حضور',st.best+' اجتماع'],['غياب متتالٍ حاليًا',st.abs+' اجتماع'],['متوسط مجموعته',ga==null?'—':ga+'%'],['المتوسط العام',oa==null?'—':oa+'%'],['آخر افتقاد',lv?lv+' (منذ '+days+' يومًا)':'لا يوجد'],['العنوان',p.address||'—'],['أب الاعتراف',p.confession_father||'—'],['كنيسة أب الاعتراف',p.confession_church||'—'],['العام الدراسي',p.academic_year||'—'],['الكلية أو المعهد',p.faculty||'—']].map(function(r){return '<div class="item"><div class="nm">'+r[0]+'</div><b>'+esc(r[1])+'</b></div>'}).join('')+'</div>';
+ var dtl=function(ic,lb,val,cls,pc){return '<div class="dtl '+(cls||'')+'"><span class="ic">'+ic+'</span><div style="flex:1;min-width:0"><small>'+lb+'</small>'+(val?'<b>'+esc(val)+'</b>':'<b class="empty">غير مسجّل</b>')+(pc==null?'':'<div class="bar2"><i style="width:'+Math.max(0,Math.min(100,pc))+'%"></i></div>')+'</div></div>'};
+  h+='<div class="card"><h2>تفاصيل</h2>'
+   +'<div class="dtl-sec">متابعة الحضور والافتقاد</div><div class="dtl-grid">'
+   +dtl('📅','آخر حضور',st.last||'')
+   +dtl('🔥','حضور متتالٍ حاليًا',st.cur+' اجتماع',st.cur>=3?'good':'')
+   +dtl('🏆','أطول سلسلة حضور',st.best+' اجتماع')
+   +dtl('🌙','غياب متتالٍ حاليًا',st.abs+' اجتماع',st.abs>=2?'bad':'')
+   +dtl('👥','متوسط مجموعته',ga==null?'':ga+'%',null,ga)
+   +dtl('📊','المتوسط العام',oa==null?'':oa+'%',null,oa)
+   +dtl('🤝','آخر افتقاد',lv?lv+' (منذ '+days+' يومًا)':'لا يوجد',lv?'':'bad')
+   +'</div><div class="dtl-sec">البيانات الشخصية</div><div class="dtl-grid">'
+   +dtl('📍','العنوان',p.address||'')
+   +dtl('🙏','أب الاعتراف',p.confession_father||'')
+   +dtl('⛪','كنيسة أب الاعتراف',p.confession_church||'')
+   +dtl('🎓','العام الدراسي',p.academic_year||'')
+   +dtl('🏫','الكلية أو المعهد',p.faculty||'')
+   +'</div></div>';
  var mo={};st.rows.forEach(function(x){var k=x.s.meeting_date.slice(0,7);mo[k]=mo[k]||{p:0,n:0};mo[k].n++;if(x.present)mo[k].p++});
  var ks=Object.keys(mo).sort().slice(-6);
  if(ks.length)h+='<div class="card"><h2>الحضور شهريًا</h2><div class="bars">'+ks.map(function(k){var pc=Math.round(mo[k].p/mo[k].n*100);return '<div class="bar"><b>'+pc+'%</b><span style="height:'+Math.max(pc,2)+'%"></span><small>'+k+'</small></div>'}).join('')+'</div></div>';
