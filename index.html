@@ -389,8 +389,9 @@ document.addEventListener('click',async function(e){
  var reg=('serviceWorker' in navigator)?await navigator.serviceWorker.getRegistration().catch(function(){return null}):null;
  alert('المتصفح لسه مفعّلش التثبيت المباشر.\n\nفحص الملفات:\nmanifest.json '+await chk('manifest.json')+'\nsw.js '+await chk('sw.js')+'\nicon-192.png '+await chk('icon-192.png')+'\nicon-512.png '+await chk('icon-512.png')+'\nخدمة التثبيت '+(reg?'✅':'❌')+'\n\nلو كله ✅: امسح الاختصار القديم من الشاشة، واقفل الصفحة وافتحها تاني واستنى ١٠ ثواني ودوس الزرار.\nلو فيه ❌ ابعتلي صورة الرسالة دي.');
 });
-function locOk(u){return /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[a-z.]+|www\.google\.[a-z.]+\/maps|google\.[a-z.]+\/maps)\//i.test(String(u||'').trim())}
-function locLink(u,label){return u&&locOk(u)?'<a class="btn sm" href="'+esc(u)+'" target="_blank" rel="noopener">🗺️ '+(label||'افتح اللوكيشن')+'</a>':''}
+function locOk(u){u=String(u||'').trim();return /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[a-z.]+|www\.google\.[a-z.]+\/maps|google\.[a-z.]+\/maps)\//i.test(u)||/^-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+$/.test(u)}
+function locHref(u){u=String(u||'').trim();return /^-?\d/.test(u)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(u.replace(/\s/g,'')):u}
+function locLink(u,label){return u&&locOk(u)?'<a class="btn sm" href="'+esc(locHref(u))+'" target="_blank" rel="noopener">🗺️ '+(label||'افتح اللوكيشن')+'</a>':''}
 var COHORTS=['الفرقة الأولى','الفرقة الثانية','الفرقة الثالثة','الفرقة الرابعة'];
 function cohortSel(id,val){var o=COHORTS.slice();if(val&&o.indexOf(val)<0&&val.indexOf('كيرلس')<0)o.push(val);return '<select id="'+id+'"><option value="">اختر العام الدراسي (الفرقة)</option>'+o.map(function(c){return '<option value="'+esc(c)+'"'+(c===val?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'}
 function verseHtml(seed){var d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),h=0,s=String(seed||'');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;var v=VERSES[(day+h)%VERSES.length];return '<div class="verse"><div class="vt">📖 آية اليوم</div><p>“'+esc(v[0])+'”</p><small>('+esc(v[1])+')</small></div>'}
@@ -555,7 +556,7 @@ function drawMemberData(f){
  +'<div class="card"><h2>بياناتي</h2><p class="muted">املأ بياناتك هنا، وهتوصل للخدام المسؤولين عنك.</p>'
  +'<label>العنوان</label><input id="daddr" maxlength="300" placeholder="العنوان بالتفصيل" value="'+v('address')+'">'
  +'<label>اللوكيشن (Google Maps)</label><input id="dloc" maxlength="500" dir="ltr" style="text-align:left" placeholder="الصق رابط اللوكيشن هنا" value="'+v('location_url')+'">'
- +'<p class="muted" style="margin:0 0 8px">من Google Maps: دوس على مكان بيتك ← مشاركة ← نسخ الرابط، والصقه هنا. '+(mvInfo.location_url?locLink(mvInfo.location_url,'جرّب اللوكيشن بتاعك'):'')+'</p>'
+ +'<p class="muted" style="margin:0 0 8px">من Google Maps: دوس على مكان بيتك ← مشاركة ← نسخ الرابط، والصقه هنا. ولو عرفت تجيب إحداثيات المكان (دوسة طويلة على الخريطة) الصقها، دي بتساعد الخادم يرتب الافتقاد بالأقرب. '+(mvInfo.location_url?locLink(mvInfo.location_url,'جرّب اللوكيشن بتاعك'):'')+'</p>'
  +'<label>أب الاعتراف</label><input id="dfather" maxlength="120" placeholder="اسم أب الاعتراف" value="'+v('confession_father')+'">'
  +'<label>كنيسة أب الاعتراف</label><input id="dchurch" maxlength="160" placeholder="اسم الكنيسة" value="'+v('confession_church')+'">'
  +'<label>العام الدراسي</label>'+cohortSel('dyear',mvInfo.group_name||(COHORTS.indexOf(mvInfo.academic_year)>=0?mvInfo.academic_year:''))
@@ -687,36 +688,58 @@ function personPage(){
  h+=acctCard(p);
  return h;
 }
+function locCoords(u){
+ u=String(u||'');var m;
+ m=u.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/)||u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||u.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/)||u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+ return m?[+m[1],+m[2]]:null;
+}
+function distKm(a,b){
+ var R=6371,dLa=(b[0]-a[0])*Math.PI/180,dLo=(b[1]-a[1])*Math.PI/180;
+ var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
+ return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
 function showMap(){
- var all=S.people.filter(function(p){return !p.deleted_at});
- var withLoc=all.filter(function(p){return p.location_url&&locOk(p.location_url)});
- var groups=COHORTS.concat(['بدون فرقة']);
- var h='<h2 style="margin:0 0 4px">🗺️ خريطة الافتقاد</h2><p style="color:#667;margin:0 0 12px">'+withLoc.length+' من '+all.length+' مسجّلين لوكيشن</p><div style="max-height:62vh;overflow:auto;text-align:right">';
- groups.forEach(function(g){
-  var rows=sortAr(all.filter(function(p){return g==='بدون فرقة'?COHORTS.indexOf(p.group_name)<0:p.group_name===g}));
-  if(!rows.length)return;
-  var addrs=rows.filter(function(p){return p.address}).slice(0,9).map(function(p){return encodeURIComponent(p.address)});
-  h+='<h3 style="margin:14px 0 6px">'+esc(g)+' ('+rows.length+')</h3>';
-  if(addrs.length>1)h+='<p style="margin:0 0 8px"><a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/'+addrs.join('/')+'">🧭 مسار بالعناوين (أول '+addrs.length+')</a></p>';
-  rows.forEach(function(p){
-   h+='<div style="border:1px solid #e3e7ef;border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>'+esc(p.full_name)+'</b>'
-     +(p.address?'<div style="color:#667;font-size:13.5px">📍 '+esc(p.address)+'</div>':'<div style="color:#a33;font-size:13.5px">لا عنوان مسجّل</div>')
-     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">'
-     +(p.location_url&&locOk(p.location_url)?locLink(p.location_url):'<span style="color:#a33;font-size:13px">لا لوكيشن</span>')
-     +(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">📞 اتصال</a>':'')
-     +waBtn(p,'miss','')+'</div></div>';
+ var list=needs().map(function(p){return{p:p,c:locCoords(p.location_url),d:null}});
+ var o=qrOverlay('<h2 style="margin:0 0 6px">🗺️ خريطة الافتقاد</h2><p style="color:#667">بنحدد مكانك عشان نرتبهم من الأقرب ليك… اسمح للموقع بمعرفة موقعك.</p>');
+ function render(meLoc){
+  if(meLoc)list.forEach(function(x){if(x.c)x.d=distKm(meLoc,x.c)});
+  list.sort(function(a,b){
+   if(a.d!=null&&b.d!=null)return a.d-b.d;
+   if(a.d!=null)return -1;if(b.d!=null)return 1;
+   return String(a.p.full_name).localeCompare(String(b.p.full_name),'ar')});
+  var stops=list.filter(function(x){return x.c||x.p.address}).slice(0,9)
+    .map(function(x){return x.c?x.c[0]+','+x.c[1]:x.p.address});
+  var h='<h2 style="margin:0 0 4px">🗺️ خريطة الافتقاد</h2><p style="color:#667;margin:0 0 10px">'
+    +(list.length?list.length+' محتاجين افتقاد'+(meLoc?'، مترتبين من الأقرب ليك':''):'لا أحد محتاج افتقاد دلوقتي. ربنا يبارك.')+'</p>';
+  if(stops.length>1)h+='<p style="margin:0 0 10px"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/'
+    +(meLoc?meLoc[0]+','+meLoc[1]+'/':'')+stops.map(encodeURIComponent).join('/')+'">🧭 امشِ المسار كله في Google Maps</a></p>';
+  h+='<div style="max-height:58vh;overflow:auto;text-align:right">';
+  list.forEach(function(x,i){var p=x.p;
+   h+='<div style="border:1px solid #e3e7ef;border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>'+(i+1)+'. '+esc(p.full_name)+'</b>'
+    +(p.group_name?' <span class="pl-chip">🎓 '+esc(p.group_name)+'</span>':'')
+    +(x.d!=null?' <span class="pl-chip">📏 '+(x.d<1?Math.round(x.d*1000)+' متر':x.d.toFixed(1)+' كم')+'</span>':'')
+    +(p.address?'<div style="color:#667;font-size:13.5px">📍 '+esc(p.address)+'</div>':'<div style="color:#a33;font-size:13.5px">لا عنوان مسجّل</div>')
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">'
+    +(p.location_url&&locOk(p.location_url)?locLink(p.location_url):'<span style="color:#a33;font-size:13px">لا لوكيشن</span>')
+    +(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">📞 اتصال</a>':'')
+    +waBtn(p,'miss','')+'</div></div>';
   });
- });
- h+='</div><div style="text-align:center;margin-top:12px"><button class="btn ghost" id="mapclose">إغلاق</button></div>';
- var o=qrOverlay(h);
- document.getElementById('mapclose').onclick=closeQr;o.onclick=function(e){if(e.target===o)closeQr()};
+  h+='</div><div style="text-align:center;margin-top:12px"><button class="btn ghost" id="mapclose">إغلاق</button></div>';
+  o.firstChild.innerHTML=h;
+  document.getElementById('mapclose').onclick=closeQr;
+ }
+ o.onclick=function(e){if(e.target===o)closeQr()};
+ if(navigator.geolocation)navigator.geolocation.getCurrentPosition(
+  function(pos){render([pos.coords.latitude,pos.coords.longitude])},
+  function(){render(null)},{timeout:8000});
+ else render(null);
 }
 function people(q){
  var e=S.people.find(function(x){return x.id===editId})||{},h='';
  if(can('people.create')||editId)h+='<details class="pl-add"'+(editId?' open':'')+'><summary><span class="plus">'+(editId?'✏️':'+')+'</span>'+(editId?'تعديل بيانات':'إضافة اسم جديد')+'<span class="chev">▾</span></summary><div class="body"><input id="fn" maxlength="120" placeholder="الاسم" value="'+esc(e.full_name)+'" style="margin-top:12px"><div class="row"><input id="fp" maxlength="20" placeholder="رقم الموبايل" inputmode="tel" value="'+esc(e.phone)+'"><span style="flex:1">'+cohortSel('fg',e.group_name||'')+'</span></div>'+extraFields(e)+'<textarea id="fnote" rows="2" maxlength="1000" placeholder="ملاحظات (ظروف، احتياجات، ميعاد مناسب للزيارة)">'+esc(e.notes)+'</textarea><button class="btn" id="saveP">'+(editId?'حفظ التعديل':'إضافة')+'</button> '+(editId?'<button class="btn ghost" id="cancelP">إلغاء</button>':'')+'</div></details>';
  var rs=doneSessions(),rm=attMap(),list=sortAr(S.people.filter(function(p){return (!q||(p.full_name+(p.group_name||'')+(p.phone||'')).indexOf(q)>-1)&&(!grpF||p.group_name===grpF)&&(!pf.g||p.gender===pf.g)}));
  var gs=COHORTS.slice();S.people.forEach(function(p){if(p.group_name&&p.group_name.indexOf('كيرلس')<0&&gs.indexOf(p.group_name)<0)gs.push(p.group_name)});
- h+='<div class="pl-tools"><input id="q" placeholder="🔍 بحث بالاسم أو الفرقة أو الموبايل" value="'+esc(q)+'"><div class="row" style="margin:0"><select id="pg" style="margin:0"><option value="">كل الفرق</option>'+gs.map(function(g){var n=S.people.filter(function(p){return p.group_name===g}).length;return '<option value="'+esc(g)+'"'+(g===grpF?' selected':'')+'>'+esc(g)+' ('+n+')</option>'}).join('')+'</select><select id="pfg" style="margin:0"><option value="">مخدومين ومخدومات</option><option value="male"'+(pf.g==='male'?' selected':'')+'>مخدومين</option><option value="female"'+(pf.g==='female'?' selected':'')+'>مخدومات</option></select></div>'+(canExport()?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost sm" id="px">⬇ Excel</button><button class="btn ghost sm" id="ppdf">⬇ PDF</button><button class="btn ghost sm" id="qrAll">▦ QR الكل للطباعة</button></div>':'')+'<div style="margin-top:10px"><button class="btn sm" id="mapBtn">🗺️ خريطة الافتقاد</button></div></div>';
+ h+='<div class="pl-tools"><input id="q" placeholder="🔍 بحث بالاسم أو الفرقة أو الموبايل" value="'+esc(q)+'"><div class="row" style="margin:0"><select id="pg" style="margin:0"><option value="">كل الفرق</option>'+gs.map(function(g){var n=S.people.filter(function(p){return p.group_name===g}).length;return '<option value="'+esc(g)+'"'+(g===grpF?' selected':'')+'>'+esc(g)+' ('+n+')</option>'}).join('')+'</select><select id="pfg" style="margin:0"><option value="">مخدومين ومخدومات</option><option value="male"'+(pf.g==='male'?' selected':'')+'>مخدومين</option><option value="female"'+(pf.g==='female'?' selected':'')+'>مخدومات</option></select></div>'+(canExport()?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost sm" id="px">⬇ Excel</button><button class="btn ghost sm" id="ppdf">⬇ PDF</button><button class="btn ghost sm" id="qrAll">▦ QR الكل للطباعة</button></div>':'')+'</div>';
  h+='<div class="card"><h2>أسماء المخدومين ('+list.length+')</h2>'+(me.is_super?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm" id="moveBtn">⇄ نقل المحددين إلى '+(curMeeting==='mark'?MEETINGS.athanasius:MEETINGS.mark)+' ('+Object.keys(moveSel).length+')</button>'+(Object.keys(moveSel).length?'<button class="btn ghost sm" id="moveClr">إلغاء التحديد</button>':'')+'</div><p class="muted" style="margin:0 0 10px;font-size:13.5px">علّم على الأسماء اللي عايز تنقلها وبعدين دوس نقل.</p>':'');
  if(!list.length)h+='<div class="empty">لا توجد أسماء.</div>';
  h+=list.length?'<div class="pl-list">'+list.slice(0,pf.n).map(function(p){var cnt=rs.filter(function(s){return rm[s.id]&&rm[s.id][p.id]}).length,pc=rs.length?Math.round(cnt/rs.length*100):0;
@@ -781,7 +804,7 @@ function ago(d){var n=Math.round((new Date(today())-new Date(d))/864e5);return n
 function vActive(){return !!(vf.q||vf.by||vf.kind||vf.from||vf.to)}
 function exportVisits(){var pm={};S.people.forEach(function(p){pm[p.id]=p});xlsxDownload('الافتقاد '+today(),[{name:'الافتقاد',widths:[14,26,18,12,22,50],rows:[['التاريخ','المخدوم','الفرقة','النوع','بواسطة','الملاحظة']].concat(vfilter().map(function(v){var p=pm[v.person_id]||{};return [v.follow_up_date,p.full_name||'',p.group_name||'',KIND[v.kind],who(v.created_by),v.note||'']}))}])}
 function visits(pre){
- var h='';
+ var h='<div class="card"><h2>🗺️ خريطة الافتقاد</h2><p class="muted">اللي محتاجين افتقاد بس (غابوا مرتين ورا بعض ولسه ما اتتابعوش)، مترتبين من الأقرب ليك عشان تمشي عليهم زي خريطة طريق.</p><button class="btn" id="mapBtn">🗺️ افتح خريطة الافتقاد ('+needs().length+')</button></div>';
  if(can('followup.create'))h+='<details class="pl-add"'+(pre?' open':'')+'><summary><span class="plus">🤝</span>تسجيل افتقاد<span class="chev">▾</span></summary><div class="body"><select id="vp" style="margin-top:12px"><option value="">اختر الاسم</option>'+sortAr(S.people).map(function(p){return '<option value="'+p.id+'"'+(p.id===pre?' selected':'')+'>'+esc(p.full_name)+'</option>'}).join('')+'</select><div class="row"><input type="date" id="vd" value="'+today()+'"><select id="vt"><option value="visit">زيارة</option><option value="call">اتصال</option><option value="message">رسالة</option></select></div><textarea id="vn" rows="3" maxlength="1000" placeholder="ماذا دار؟ وما المطلوب في المرة القادمة؟"></textarea><button class="btn" id="saveV">حفظ الافتقاد</button></div></details>';
  var l=vfilter(),pm={},bys=[],cnt={visit:0,call:0,message:0};
  S.people.forEach(function(p){pm[p.id]=p});S.visits.forEach(function(v){if(v.created_by&&bys.indexOf(v.created_by)<0)bys.push(v.created_by)});l.forEach(function(v){cnt[v.kind]++});
