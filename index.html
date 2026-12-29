@@ -349,7 +349,7 @@ function paint(force,pre){
  document.getElementById('who').textContent=(me.gender==='female'?'الخادمة ':'الخادم ')+me.full_name+(me.is_super?' (مسؤول عام)':me.role_key==='admin'?' (مسؤول)':'');
  document.getElementById('nav').innerHTML=tabs().map(function(t){return '<button data-t="'+t[0]+'" class="'+((tab===t[0]||(tab==='person'&&t[0]==='people')||(tab==='staff'&&t[0]==='users'))?'on':'')+'">'+ico(t[0])+'<span>'+t[1]+'</span>'+(t[0]==='questions'&&S.questions&&S.questions.filter(function(x){return !x.answer}).length?'<i class="badge">'+S.questions.filter(function(x){return !x.answer}).length+'</i>':'')+(t[0]==='req'&&pendingCount()?'<i class="badge">'+pendingCount()+'</i>':'')+'</button>'}).join('');
  var q=(document.getElementById('q')||{}).value||'';
- document.getElementById('app').innerHTML=({home:home,people:function(){return people(q)},att:att,satt:satt,prev:prevMeetings,visits:function(){return visits(pre)},questions:questionsView,log:logv,data:data,users:users,me:mine,person:personPage,staff:staffPage,req:reqsView}[tab]||home)();
+ document.getElementById('app').innerHTML='<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn sm ghost" id="pagepdf">🖨️ PDF الصفحة دي</button></div>'+({home:home,people:function(){return people(q)},att:att,satt:satt,prev:prevMeetings,visits:function(){return visits(pre)},questions:questionsView,log:logv,data:data,users:users,me:mine,person:personPage,staff:staffPage,req:reqsView}[tab]||home)();
 }
 
 /* ---------- الشاشات ---------- */
@@ -901,7 +901,7 @@ async function onClick(e){
  if(d.sgo){var sx=(S.ssessions||[]).find(function(x){return x.id===d.sgo});if(sx){ssel=sx.meeting_date;sselTitle=sx.title;tab='satt';paint(true)}return}
  if(id==='std'){ssel=today();paint(true);return}
  if(id==='allsp'||id==='nonesp'){var pr2=id==='allsp';e.target.disabled=true;var rb2=await sb.rpc('save_servant_attendance',{p_date:ssel,p_title:sselTitle,p_meeting:curMeeting,p_changes:S.profiles.filter(function(p){return p.is_active&&!p.is_super}).map(function(p){return{servant_id:p.id,present:pr2}})});e.target.disabled=false;if(rb2.error){err(rb2.error);return}await Promise.all([loadOne('ssessions'),loadOne('srecords')]);paint(true);return}
- if(id==='mapBtn'){showMap();return} if(id==='needpdf'){pdfNeeds();return}
+ if(id==='mapBtn'){showMap();return} if(id==='needpdf'){pdfNeeds();return} if(id==='pagepdf'){pdfPage();return}
  if(id==='saveP'){
   var n=val('fn').trim();if(n.length<2){toast('اكتب الاسم (حرفان على الأقل).');return}
   if(S.ext&&val('floc').trim()&&!locOk(val('floc').trim())){toast('رابط اللوكيشن مش مظبوط، الصق رابط مشاركة من Google Maps.');return}
@@ -1032,13 +1032,44 @@ function questionsView(){
 }
 function printPdf(title,headers,rows){
  var w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة عشان الـ PDF يفتح.');return}
- w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#14284b;margin:24px}h1{font-size:20px;text-align:center}p{text-align:center;color:#666}table{width:100%;border-collapse:collapse;font-size:13px}th{background:#14284b;color:#fff;padding:8px}td{border:1px solid #ccd;padding:7px;word-break:break-word}tr:nth-child(even) td{background:#f4f6fa}@media print{button{display:none}}</style></head><body><h1>'+esc(title)+'</h1><p>اجتماع البابا أثناسيوس للجامعيين — '+today()+'</p><button onclick="window.print()">حفظ PDF / طباعة</button><table><thead><tr>'+headers.map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c==null?'':c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');w.document.close();
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#14284b;margin:24px}h1{font-size:20px;text-align:center}p{text-align:center;color:#666}table{width:100%;border-collapse:collapse;font-size:13px}th{background:#14284b;color:#fff;padding:8px}td{border:1px solid #ccd;padding:7px;word-break:break-word}tr:nth-child(even) td{background:#f4f6fa}a{color:#0b57d0;text-decoration:underline}@media print{button{display:none}}</style></head><body><h1>'+esc(title)+'</h1><p>'+esc(meetingName())+' — '+today()+'</p><button onclick="window.print()">حفظ PDF / طباعة</button><table><thead><tr>'+headers.map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c){c=c==null?'':String(c);var m=c.match(/^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/);if(m)return '<td><a href="https://www.google.com/maps/search/?api=1&query='+m[1]+','+m[2]+'" target="_blank" rel="noopener">🗺️ <span dir="ltr">'+esc(m[1]+', '+m[2])+'</span></a></td>';if(/^https:\/\//.test(c))return '<td><a href="'+esc(c)+'" target="_blank" rel="noopener">🗺️ افتح اللوكيشن</a></td>';return '<td>'+esc(c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');w.document.close();
 }
 function peopleRows(){var rs=doneSessions(),rm=attMap();return sortAr(S.people).map(function(p){return [p.full_name,p.group_name||'',p.phone||'',bdText(p),rateTxt(p.id,rs,rm).replace(' — ','')]})}
 function exportPeople(){xlsxDownload('أسماء المخدومين '+today(),[{name:'أسماء المخدومين',widths:[28,18,16,18,24],rows:[['الاسم','الفرقة','الموبايل','عيد الميلاد','الحضور']].concat(peopleRows())}])}
 function pdfPeople(){printPdf('أسماء المخدومين',['الاسم','الفرقة','الموبايل','عيد الميلاد','الحضور'],peopleRows())}
 function pdfNeeds(){printPdf('اللي محتاجين افتقاد',['#','الاسم','الفرقة','الموبايل','العنوان','اللوكيشن'],needs().map(function(p,i){return [i+1,p.full_name||'',p.group_name||'',p.phone||'',p.address||'لا عنوان',p.coordinates||p.location_url||'لا لوكيشن']}))}
 function pdfVisits(){var pm={};S.people.forEach(function(p){pm[p.id]=p});printPdf('سجل الافتقاد',['التاريخ','المخدوم','الفرقة','الموبايل','العنوان','اللوكيشن','النوع','بواسطة','الملاحظة'],vfilter().map(function(v){var p=pm[v.person_id]||{};return [v.follow_up_date,p.full_name||'',p.group_name||'',p.phone||'',p.address||'',p.coordinates||p.location_url||'',KIND[v.kind],who(v.created_by),v.note||'']}))}
+function pdfPage(){
+ var rs=doneSessions(),rm=attMap();
+ if(tab==='people'||tab==='person'){var nd=needs();return printPdf('أسماء المخدومين',['#','الاسم','الفرقة','الموبايل','عيد الميلاد','العنوان','اللوكيشن','أب الاعتراف','كنيسة أب الاعتراف','الكلية أو المعهد','الحضور','محتاج افتقاد','ملاحظات'],
+  sortAr(S.people).map(function(p,i){return [i+1,p.full_name,p.group_name||'',p.phone||'',bdText(p),p.address||'لا عنوان',p.coordinates||p.location_url||'لا لوكيشن',p.confession_father||'',p.confession_church||'',p.faculty||'',rateTxt(p.id,rs,rm),nd.some(function(x){return x.id===p.id})?'أيوه':'لا',p.notes||'']}));}
+ if(tab==='att')return printPdf('حضور المخدومين',['التاريخ','الاجتماع','الحاضرين','الغايبين'],
+  S.sessions.slice().sort(function(a,b){return b.meeting_date.localeCompare(a.meeting_date)}).map(function(s){var m=rm[s.id]||{};
+   return [s.meeting_date,s.title||'',sortAr(S.people.filter(function(p){return m[p.id]})).map(function(p){return p.full_name}).join('، ')||'لا أحد',
+    sortAr(S.people.filter(function(p){return !m[p.id]})).map(function(p){return p.full_name}).join('، ')||'لا أحد']}));
+ if(tab==='satt'){var sm={};(S.srecords||[]).forEach(function(r){(sm[r.session_id]=sm[r.session_id]||{})[r.servant_id]=r.present});
+  var sv=S.profiles.filter(function(x){return x.is_active&&!x.is_super});
+  return printPdf('حضور الخدام',['التاريخ','الاجتماع','الحاضرين','الغايبين'],
+   (S.ssessions||[]).map(function(s){var m=sm[s.id]||{};
+    return [s.meeting_date,s.title||'',sv.filter(function(x){return m[x.id]}).map(function(x){return x.full_name}).join('، ')||'لا أحد',
+     sv.filter(function(x){return !m[x.id]}).map(function(x){return x.full_name}).join('، ')||'لا أحد']}));}
+ if(tab==='users'||tab==='staff'){var sc={};(S.srecords||[]).forEach(function(r){if(r.present)sc[r.servant_id]=(sc[r.servant_id]||0)+1});
+  var vc={};S.visits.forEach(function(v){if(v.created_by)vc[v.created_by]=(vc[v.created_by]||0)+1});
+  return printPdf('أسماء الخدام',['#','الاسم','الدور','الموبايل','عيد الميلاد','الحالة','مرات حضور الخدام','افتقادات سجلها'],
+   sortAr(S.profiles.filter(function(x){return !x.is_super})).map(function(x,i){return [i+1,x.full_name,x.role_key||'',x.phone||'',bdText(x),x.is_active?'مفعّل':'موقوف',sc[x.id]||0,vc[x.id]||0]}));}
+ if(tab==='questions')return printPdf('أسئلة المخدومين',['التاريخ','المخدوم','السؤال','الرد'],
+  (S.questions||[]).filter(function(q){return q.servant_id===me.id}).map(function(q){return [String(q.created_at||'').slice(0,10),pname(q.person_id),q.question,q.answer||'لسه مستني الرد']}));
+ if(tab==='visits')return pdfVisits();
+ if(tab==='prev'){var cn=sessCounts();
+  return printPdf('الاجتماعات السابقة',['التاريخ','الاجتماع','حاضر مخدومين','إجمالي المخدومين'],
+   S.sessions.slice().sort(function(a,b){return b.meeting_date.localeCompare(a.meeting_date)}).map(function(s){return [s.meeting_date,s.title||'',cn[s.id]||0,S.people.length]}));}
+ if(tab==='log')return printPdf('سجل النشاط',['الوقت','النشاط'],
+  S.logs.map(function(l){return [new Date(l.occurred_at).toLocaleString('ar-EG'),sentence(l)]}));
+ if(tab==='req')return printPdf('طلبات الانضمام',['التاريخ','الاسم','الموبايل','الحالة'],
+  S.reqs.map(function(r){return [String(r.requested_at||'').slice(0,10),r.full_name||r.name||'',r.phone||'',r.status||'']}));
+ if(tab==='home')return pdfNeeds();
+ return printPdf('ملخص',['البند','القيمة'],[['الاجتماع',meetingName()],['إجمالي المخدومين',S.people.length],['محتاجين افتقاد',needs().length],['إجمالي الخدام',S.profiles.filter(function(x){return x.is_active&&!x.is_super}).length]]);
+}
 function pdfPerson(p){var st=pstats(p,''),vs=S.visits.filter(function(v){return v.person_id===p.id});printPdf(p.full_name,['البند','القيمة'],[['الفرقة',p.group_name||''],['الموبايل',p.phone||''],['عيد الميلاد',bdText(p)],['نسبة الحضور',st.rate==null?'—':st.rate+'%'],['حضر',st.P],['غاب',st.A],['آخر افتقاد',vs.length?vs[0].follow_up_date:'لا يوجد']])}
 function pdfStaff(u){var vs=S.visits.filter(function(v){return v.created_by===u.id});printPdf(u.full_name,['التاريخ','المخدوم','النوع','الملاحظة'],vs.map(function(v){return [v.follow_up_date,pname(v.person_id),KIND[v.kind],v.note||'']}))}
 
