@@ -389,6 +389,8 @@ document.addEventListener('click',async function(e){
  var reg=('serviceWorker' in navigator)?await navigator.serviceWorker.getRegistration().catch(function(){return null}):null;
  alert('المتصفح لسه مفعّلش التثبيت المباشر.\n\nفحص الملفات:\nmanifest.json '+await chk('manifest.json')+'\nsw.js '+await chk('sw.js')+'\nicon-192.png '+await chk('icon-192.png')+'\nicon-512.png '+await chk('icon-512.png')+'\nخدمة التثبيت '+(reg?'✅':'❌')+'\n\nلو كله ✅: امسح الاختصار القديم من الشاشة، واقفل الصفحة وافتحها تاني واستنى ١٠ ثواني ودوس الزرار.\nلو فيه ❌ ابعتلي صورة الرسالة دي.');
 });
+function locOk(u){return /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[a-z.]+|www\.google\.[a-z.]+\/maps|google\.[a-z.]+\/maps)\//i.test(String(u||'').trim())}
+function locLink(u,label){return u&&locOk(u)?'<a class="btn sm" href="'+esc(u)+'" target="_blank" rel="noopener">🗺️ '+(label||'افتح اللوكيشن')+'</a>':''}
 var COHORTS=['الفرقة الأولى','الفرقة الثانية','الفرقة الثالثة','الفرقة الرابعة'];
 function cohortSel(id,val){var o=COHORTS.slice();if(val&&o.indexOf(val)<0&&val.indexOf('كيرلس')<0)o.push(val);return '<select id="'+id+'"><option value="">اختر العام الدراسي (الفرقة)</option>'+o.map(function(c){return '<option value="'+esc(c)+'"'+(c===val?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'}
 function verseHtml(seed){var d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),h=0,s=String(seed||'');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;var v=VERSES[(day+h)%VERSES.length];return '<div class="verse"><div class="vt">📖 آية اليوم</div><p>“'+esc(v[0])+'”</p><small>('+esc(v[1])+')</small></div>'}
@@ -413,6 +415,8 @@ function extraFields(e){
  var ys=yearOpts(e.birth_year);return '<select id="fgd"><option value="">مخدوم أو مخدومة؟</option><option value="male"'+(e.gender==='male'?' selected':'')+'>مخدوم</option><option value="female"'+(e.gender==='female'?' selected':'')+'>مخدومة</option></select><p class="muted" style="margin:0 0 4px">عيد الميلاد (اختياري)</p><div class="row"><select id="fbd">'+ds+'</select><select id="fbm">'+ms+'</select><select id="fby">'+ys+'</select></div>'
  +'<p class="muted" style="margin:8px 0 4px">بيانات المخدوم (نفس خانات بياناتي عنده)</p>'
  +'<input id="faddr" maxlength="300" placeholder="العنوان" value="'+esc(e.address||'')+'">'
+ +'<input id="floc" maxlength="500" dir="ltr" style="text-align:left" placeholder="رابط اللوكيشن من Google Maps" value="'+esc(e.location_url||'')+'">'
+ +(e.location_url?'<p style="margin:0 0 8px">'+locLink(e.location_url)+'</p>':'')
  +'<div class="row"><input id="ffather" maxlength="120" placeholder="أب الاعتراف" value="'+esc(e.confession_father||'')+'"><input id="fchurch" maxlength="160" placeholder="كنيسة أب الاعتراف" value="'+esc(e.confession_church||'')+'"></div>'
  +'<input id="ffac" maxlength="160" placeholder="الكلية أو المعهد" value="'+esc(e.faculty||'')+'">';
 }
@@ -550,6 +554,8 @@ function drawMemberData(f){
  root.innerHTML=brandHtml()+'<div class="content" style="padding-top:0"><div class="userbar"><span id="who">'+(f?'المخدومة ':'المخدوم ')+esc(mvInfo.full_name)+'</span><button class="btn ghost sm" id="mhome">الرئيسية</button><button class="btn sm" id="mdata">بياناتي</button><button class="btn ghost sm" id="mout">خروج</button></div>'
  +'<div class="card"><h2>بياناتي</h2><p class="muted">املأ بياناتك هنا، وهتوصل للخدام المسؤولين عنك.</p>'
  +'<label>العنوان</label><input id="daddr" maxlength="300" placeholder="العنوان بالتفصيل" value="'+v('address')+'">'
+ +'<label>اللوكيشن (Google Maps)</label><input id="dloc" maxlength="500" dir="ltr" style="text-align:left" placeholder="الصق رابط اللوكيشن هنا" value="'+v('location_url')+'">'
+ +'<p class="muted" style="margin:0 0 8px">من Google Maps: دوس على مكان بيتك ← مشاركة ← نسخ الرابط، والصقه هنا. '+(mvInfo.location_url?locLink(mvInfo.location_url,'جرّب اللوكيشن بتاعك'):'')+'</p>'
  +'<label>أب الاعتراف</label><input id="dfather" maxlength="120" placeholder="اسم أب الاعتراف" value="'+v('confession_father')+'">'
  +'<label>كنيسة أب الاعتراف</label><input id="dchurch" maxlength="160" placeholder="اسم الكنيسة" value="'+v('confession_church')+'">'
  +'<label>العام الدراسي</label>'+cohortSel('dyear',mvInfo.group_name||(COHORTS.indexOf(mvInfo.academic_year)>=0?mvInfo.academic_year:''))
@@ -559,11 +565,12 @@ function drawMemberData(f){
  document.getElementById('mhome').onclick=function(){mvPage='home';drawMember()};
  document.getElementById('dsave').onclick=async function(){
   var g=function(i){return document.getElementById(i).value.trim()};
+  if(g('dloc')&&!locOk(g('dloc'))){toast('رابط اللوكيشن مش مظبوط، الصق رابط مشاركة من Google Maps.');return}
   this.disabled=true;
-  var r=await sb.rpc('update_my_details',{p_address:g('daddr'),p_confession_father:g('dfather'),p_confession_church:g('dchurch'),p_academic_year:g('dyear'),p_faculty:g('dfac'),p_group_name:g('dyear')});
+  var r=await sb.rpc('update_my_details',{p_address:g('daddr'),p_confession_father:g('dfather'),p_confession_church:g('dchurch'),p_academic_year:g('dyear'),p_faculty:g('dfac'),p_group_name:g('dyear'),p_location_url:g('dloc')});
   this.disabled=false;
   if(r.error){err(r.error);return}
-  mvInfo.address=g('daddr');mvInfo.confession_father=g('dfather');mvInfo.confession_church=g('dchurch');mvInfo.academic_year=g('dyear');mvInfo.faculty=g('dfac');mvInfo.group_name=g('dyear');
+  mvInfo.address=g('daddr');mvInfo.confession_father=g('dfather');mvInfo.confession_church=g('dchurch');mvInfo.academic_year=g('dyear');mvInfo.faculty=g('dfac');mvInfo.group_name=g('dyear');mvInfo.location_url=g('dloc');
   toast('تم حفظ بياناتك، ربنا يباركك.');
  };
 }
@@ -661,6 +668,7 @@ function personPage(){
    +dtl('🤝','آخر افتقاد',lv?lv+' (منذ '+days+' يومًا)':'لا يوجد',lv?'':'bad')
    +'</div><div class="dtl-sec">البيانات الشخصية</div><div class="dtl-grid">'
    +dtl('📍','العنوان',p.address||'')
+   +'<div class="dtl"><span class="ic">🗺️</span><div style="flex:1;min-width:0"><small>اللوكيشن</small>'+(p.location_url&&locOk(p.location_url)?locLink(p.location_url,'افتح في Google Maps'):'<b class="empty">غير مسجّل</b>')+'</div></div>'
    +dtl('🙏','أب الاعتراف',p.confession_father||'')
    +dtl('⛪','كنيسة أب الاعتراف',p.confession_church||'')
    +dtl('🎓','العام الدراسي',p.academic_year||(COHORTS.indexOf(p.group_name)>=0?p.group_name:''))
@@ -675,12 +683,36 @@ function personPage(){
  h+='<div class="card"><h2>الافتقاد والمتابعة ('+vs.length+')</h2>'+(vs.length?vs.slice(0,30).map(function(v){return '<div class="pp-visit"><span class="ic">🤝</span><div style="min-width:0"><b>'+KIND[v.kind]+' — <bdi>'+esc(v.follow_up_date)+'</bdi></b><small>'+(who(v.created_by)?'بواسطة '+esc(who(v.created_by)):'')+(v.note?' · '+esc(v.note):'')+'</small></div></div>'}).join(''):'<div class="empty">لا توجد متابعات مسجّلة.</div>')+'</div>';
  return h;
 }
+function showMap(){
+ var all=S.people.filter(function(p){return !p.deleted_at});
+ var withLoc=all.filter(function(p){return p.location_url&&locOk(p.location_url)});
+ var groups=COHORTS.concat(['بدون فرقة']);
+ var h='<h2 style="margin:0 0 4px">🗺️ خريطة الافتقاد</h2><p style="color:#667;margin:0 0 12px">'+withLoc.length+' من '+all.length+' مسجّلين لوكيشن</p><div style="max-height:62vh;overflow:auto;text-align:right">';
+ groups.forEach(function(g){
+  var rows=sortAr(all.filter(function(p){return g==='بدون فرقة'?COHORTS.indexOf(p.group_name)<0:p.group_name===g}));
+  if(!rows.length)return;
+  var addrs=rows.filter(function(p){return p.address}).slice(0,9).map(function(p){return encodeURIComponent(p.address)});
+  h+='<h3 style="margin:14px 0 6px">'+esc(g)+' ('+rows.length+')</h3>';
+  if(addrs.length>1)h+='<p style="margin:0 0 8px"><a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/'+addrs.join('/')+'">🧭 مسار بالعناوين (أول '+addrs.length+')</a></p>';
+  rows.forEach(function(p){
+   h+='<div style="border:1px solid #e3e7ef;border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>'+esc(p.full_name)+'</b>'
+     +(p.address?'<div style="color:#667;font-size:13.5px">📍 '+esc(p.address)+'</div>':'<div style="color:#a33;font-size:13.5px">لا عنوان مسجّل</div>')
+     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">'
+     +(p.location_url&&locOk(p.location_url)?locLink(p.location_url):'<span style="color:#a33;font-size:13px">لا لوكيشن</span>')
+     +(p.phone?'<a class="btn sm ghost" href="tel:'+esc(p.phone)+'">📞 اتصال</a>':'')
+     +waBtn(p,'miss','')+'</div></div>';
+  });
+ });
+ h+='</div><div style="text-align:center;margin-top:12px"><button class="btn ghost" id="mapclose">إغلاق</button></div>';
+ var o=qrOverlay(h);
+ document.getElementById('mapclose').onclick=closeQr;o.onclick=function(e){if(e.target===o)closeQr()};
+}
 function people(q){
  var e=S.people.find(function(x){return x.id===editId})||{},h='';
  if(can('people.create')||editId)h+='<details class="pl-add"'+(editId?' open':'')+'><summary><span class="plus">'+(editId?'✏️':'+')+'</span>'+(editId?'تعديل بيانات':'إضافة اسم جديد')+'<span class="chev">▾</span></summary><div class="body"><input id="fn" maxlength="120" placeholder="الاسم" value="'+esc(e.full_name)+'" style="margin-top:12px"><div class="row"><input id="fp" maxlength="20" placeholder="رقم الموبايل" inputmode="tel" value="'+esc(e.phone)+'"><span style="flex:1">'+cohortSel('fg',e.group_name||'')+'</span></div>'+extraFields(e)+'<textarea id="fnote" rows="2" maxlength="1000" placeholder="ملاحظات (ظروف، احتياجات، ميعاد مناسب للزيارة)">'+esc(e.notes)+'</textarea><button class="btn" id="saveP">'+(editId?'حفظ التعديل':'إضافة')+'</button> '+(editId?'<button class="btn ghost" id="cancelP">إلغاء</button>':'')+'</div></details>';
  var rs=doneSessions(),rm=attMap(),list=sortAr(S.people.filter(function(p){return (!q||(p.full_name+(p.group_name||'')+(p.phone||'')).indexOf(q)>-1)&&(!grpF||p.group_name===grpF)&&(!pf.g||p.gender===pf.g)}));
  var gs=COHORTS.slice();S.people.forEach(function(p){if(p.group_name&&p.group_name.indexOf('كيرلس')<0&&gs.indexOf(p.group_name)<0)gs.push(p.group_name)});
- h+='<div class="pl-tools"><input id="q" placeholder="🔍 بحث بالاسم أو الفرقة أو الموبايل" value="'+esc(q)+'"><div class="row" style="margin:0"><select id="pg" style="margin:0"><option value="">كل الفرق</option>'+gs.map(function(g){var n=S.people.filter(function(p){return p.group_name===g}).length;return '<option value="'+esc(g)+'"'+(g===grpF?' selected':'')+'>'+esc(g)+' ('+n+')</option>'}).join('')+'</select><select id="pfg" style="margin:0"><option value="">مخدومين ومخدومات</option><option value="male"'+(pf.g==='male'?' selected':'')+'>مخدومين</option><option value="female"'+(pf.g==='female'?' selected':'')+'>مخدومات</option></select></div>'+(canExport()?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost sm" id="px">⬇ Excel</button><button class="btn ghost sm" id="ppdf">⬇ PDF</button><button class="btn ghost sm" id="qrAll">▦ QR الكل للطباعة</button></div>':'')+'</div>';
+ h+='<div class="pl-tools"><input id="q" placeholder="🔍 بحث بالاسم أو الفرقة أو الموبايل" value="'+esc(q)+'"><div class="row" style="margin:0"><select id="pg" style="margin:0"><option value="">كل الفرق</option>'+gs.map(function(g){var n=S.people.filter(function(p){return p.group_name===g}).length;return '<option value="'+esc(g)+'"'+(g===grpF?' selected':'')+'>'+esc(g)+' ('+n+')</option>'}).join('')+'</select><select id="pfg" style="margin:0"><option value="">مخدومين ومخدومات</option><option value="male"'+(pf.g==='male'?' selected':'')+'>مخدومين</option><option value="female"'+(pf.g==='female'?' selected':'')+'>مخدومات</option></select></div>'+(canExport()?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost sm" id="px">⬇ Excel</button><button class="btn ghost sm" id="ppdf">⬇ PDF</button><button class="btn ghost sm" id="qrAll">▦ QR الكل للطباعة</button></div>':'')+'<div style="margin-top:10px"><button class="btn sm" id="mapBtn">🗺️ خريطة الافتقاد</button></div></div>';
  h+='<div class="card"><h2>أسماء المخدومين ('+list.length+')</h2>'+(me.is_super?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm" id="moveBtn">⇄ نقل المحددين إلى '+(curMeeting==='mark'?MEETINGS.athanasius:MEETINGS.mark)+' ('+Object.keys(moveSel).length+')</button>'+(Object.keys(moveSel).length?'<button class="btn ghost sm" id="moveClr">إلغاء التحديد</button>':'')+'</div><p class="muted" style="margin:0 0 10px;font-size:13.5px">علّم على الأسماء اللي عايز تنقلها وبعدين دوس نقل.</p>':'');
  if(!list.length)h+='<div class="empty">لا توجد أسماء.</div>';
  h+=list.length?'<div class="pl-list">'+list.slice(0,pf.n).map(function(p){var cnt=rs.filter(function(s){return rm[s.id]&&rm[s.id][p.id]}).length,pc=rs.length?Math.round(cnt/rs.length*100):0;
@@ -807,10 +839,12 @@ async function onClick(e){
  if(d.sgo){var sx=(S.ssessions||[]).find(function(x){return x.id===d.sgo});if(sx){ssel=sx.meeting_date;sselTitle=sx.title;tab='satt';paint(true)}return}
  if(id==='std'){ssel=today();paint(true);return}
  if(id==='allsp'||id==='nonesp'){var pr2=id==='allsp';e.target.disabled=true;var rb2=await sb.rpc('save_servant_attendance',{p_date:ssel,p_title:sselTitle,p_meeting:curMeeting,p_changes:S.profiles.filter(function(p){return p.is_active&&!p.is_super}).map(function(p){return{servant_id:p.id,present:pr2}})});e.target.disabled=false;if(rb2.error){err(rb2.error);return}await Promise.all([loadOne('ssessions'),loadOne('srecords')]);paint(true);return}
+ if(id==='mapBtn'){showMap();return}
  if(id==='saveP'){
   var n=val('fn').trim();if(n.length<2){toast('اكتب الاسم (حرفان على الأقل).');return}
+  if(S.ext&&val('floc').trim()&&!locOk(val('floc').trim())){toast('رابط اللوكيشن مش مظبوط، الصق رابط مشاركة من Google Maps.');return}
   var rec={meeting_id:curMeeting,full_name:n,phone:val('fp').trim()||null,group_name:val('fg').trim()||null,notes:val('fnote').trim()||null},r;
-  if(S.ext){var bdd=+val('fbd')||null,bdm=+val('fbm')||null;if(!!bdd!==!!bdm){toast('اختر اليوم والشهر معًا، أو اتركهما فارغين.');return}if(bdd&&bdd>new Date(2024,bdm,0).getDate()){toast('تاريخ عيد الميلاد غير صحيح.');return}rec.gender=val('fgd')||null;rec.birth_day=bdd;rec.birth_month=bdm;rec.birth_year=+val('fby')||null;rec.address=val('faddr').trim()||null;rec.confession_father=val('ffather').trim()||null;rec.confession_church=val('fchurch').trim()||null;rec.faculty=val('ffac').trim()||null;rec.academic_year=val('fg').trim()||null}
+  if(S.ext){var bdd=+val('fbd')||null,bdm=+val('fbm')||null;if(!!bdd!==!!bdm){toast('اختر اليوم والشهر معًا، أو اتركهما فارغين.');return}if(bdd&&bdd>new Date(2024,bdm,0).getDate()){toast('تاريخ عيد الميلاد غير صحيح.');return}rec.gender=val('fgd')||null;rec.birth_day=bdd;rec.birth_month=bdm;rec.birth_year=+val('fby')||null;rec.address=val('faddr').trim()||null;rec.confession_father=val('ffather').trim()||null;rec.confession_church=val('fchurch').trim()||null;rec.faculty=val('ffac').trim()||null;rec.academic_year=val('fg').trim()||null;rec.location_url=val('floc').trim()||null}
   e.target.disabled=true;
   if(editId){r=await sb.from('people').update(rec).eq('id',editId).eq('version',editVer).select();if(!r.error&&!r.data.length){toast('تم تعديل هذا الاسم من خادم آخر. حُدّثت البيانات، راجعها وأعد المحاولة.');editId=null;await loadOne('people');paint(true);return}}
   else r=await sb.from('people').insert(rec).select();
