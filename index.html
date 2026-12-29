@@ -960,8 +960,14 @@ async function renderMyQr(){
  if(typeof QRCode==='undefined'){box.textContent='تعذّر تحميل الكود، تأكد من الإنترنت وحدّث الصفحة.';return}
  var r=await sb.rpc('get_my_qr');
  if(r.error||!r.data||!r.data.person_id){box.textContent='الكود لسه مش مفعّل، تواصل مع مسؤول الخدمة.';return}
- box.innerHTML='';
- new QRCode(box,{text:'ATH1:'+r.data.person_id,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
+ box.innerHTML='';box.style.cssText='display:flex;justify-content:center;background:#fff;padding:14px;border-radius:14px;cursor:zoom-in;max-width:308px;margin:0 auto';
+ var qs=Math.min(280,Math.max(200,window.innerWidth-110));
+ new QRCode(box,{text:'ATH1:'+r.data.person_id,width:qs,height:qs,correctLevel:QRCode.CorrectLevel.M});
+ box.title='دوس عشان تكبّر الكود';
+ box.onclick=function(){var o=qrOverlay('<h2 style="margin:0 0 4px">'+esc(r.data.full_name||mvInfo.full_name)+'</h2><p style="color:#667;margin:0 0 12px">علّي إضاءة الشاشة على الآخر وورّي الكود للخادم</p><div id="qrbig" style="display:flex;justify-content:center;background:#fff;padding:12px;border-radius:12px"></div><div style="text-align:center;margin-top:14px"><button class="btn ghost" id="qrclose">إغلاق</button></div>');
+  var bs=Math.min(340,window.innerWidth-90);
+  new QRCode(document.getElementById('qrbig'),{text:'ATH1:'+r.data.person_id,width:bs,height:bs,correctLevel:QRCode.CorrectLevel.M});
+  document.getElementById('qrclose').onclick=closeQr;o.onclick=function(e){if(e.target===o)closeQr()}};
  var b=document.getElementById('myqrdl');
  if(b)b.onclick=function(){downloadQr(r.data.full_name||mvInfo.full_name,'myqr')};
 }
@@ -989,7 +995,7 @@ function startScan(){
  qrOverlay('<h2 style="margin:0 0 4px">Scan QR '+(scanMode==='servant'?'حضور الخدام':'الحضور')+'</h2><p style="color:#667;margin:0 0 10px">'+esc(scanMode==='servant'?sselTitle:selTitle)+' — '+esc(scanMode==='servant'?ssel:sel)+'</p><div id="qrreader" style="width:100%"></div><p id="scanmsg" style="min-height:24px;font-weight:bold"></p><button class="btn ghost" id="scanstop">إيقاف الكاميرا</button>');
  document.getElementById('scanstop').onclick=stopScan;
  scanner=new Html5Qrcode('qrreader');
- scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:240,height:240}},onScan,function(){}).catch(function(){var m=document.getElementById('scanmsg');if(m)m.textContent='تعذّر فتح الكاميرا. اسمح للموقع باستخدام الكاميرا من إعدادات المتصفح.'});
+ scanner.start({facingMode:'environment'},{fps:15,qrbox:function(w,h){var m=Math.floor(Math.min(w,h)*0.8);return{width:m,height:m}},aspectRatio:1.0,videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},experimentalFeatures:{useBarCodeDetectorIfSupported:true}},onScan,function(){}).catch(function(){var m=document.getElementById('scanmsg');if(m)m.textContent='تعذّر فتح الكاميرا. اسمح للموقع باستخدام الكاميرا من إعدادات المتصفح.'});
 }
 async function onScan(txt){
  if(scanBusy)return;
