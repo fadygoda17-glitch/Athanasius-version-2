@@ -244,6 +244,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(176,141,60,.45);b
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+window.__installPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e});
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
+</script>
 </head>
 <body>
 <div id="root"></div><div id="toast" role="status"></div>
@@ -368,17 +373,20 @@ function home(){
  return h+'</div>'+bdHtml()+trendHtml();
 }
 var VERSES=[["أَمَا أَمَرْتُكَ؟ تَشَدَّدْ وَتَشَجَّعْ! لاَ تَرْهَبْ وَلاَ تَرْتَعِبْ لأَنَّ الرَّبَّ إِلهَكَ مَعَكَ حَيْثُمَا تَذْهَبُ.", "يشوع 9:1"], ["تَوَكَّلْ عَلَى الرَّبِّ بِكُلِّ قَلْبِكَ، وَعَلَى فَهْمِكَ لاَ تَعْتَمِدْ.", "أمثال 5:3"], ["اَلْغِلْمَانُ يُعْيُونَ وَيَتْعَبُونَ، وَالْفِتْيَانُ يَتَعَثَّرُونَ تَعَثُّرًا. وَأَمَّا مُنْتَظِرُو الرَّبِّ فَيُجَدِّدُونَ قُوَّةً. يَرْفَعُونَ أَجْنِحَةً كَالنُّسُورِ. يَرْكُضُونَ وَلاَ يَتْعَبُونَ. يَمْشُونَ وَلاَ يُعْيُونَ.", "إشعياء 30:40-31"], ["لاَ تَخَفْ لأَنِّي مَعَكَ. لاَ تَتَلَفَّتْ لأَنِّي إِلهُكَ. قَدْ أَيَّدْتُكَ وَأَعَنْتُكَ وَعَضَدْتُكَ بِيَمِينِ بِرِّي.", "إشعياء 10:41"], ["تَعَالَوْا إِلَيَّ يَا جَمِيعَ الْمُتْعَبِينَ وَالثَّقِيلِي الأَحْمَالِ، وَأَنَا أُرِيحُكُمْ.", "متى 28:11"], ["فَاذْهَبُوا وَتَلْمِذُوا جَمِيعَ الأُمَمِ وَعَمِّدُوهُمْ بِاسْمِ الآب وَالابْنِ وَالرُّوحِ الْقُدُسِ. وَعَلِّمُوهُمْ أَنْ يَحْفَظُوا جَمِيعَ مَا أَوْصَيْتُكُمْ بِهِ. وَهَا أَنَا مَعَكُمْ كُلَّ الأَيَّامِ إِلَى انْقِضَاءِ الدَّهْرِ. آمِينَ.", "متى 19:28-20"], ["لأَنَّهُ هكَذَا أَحَبَّ اللهُ الْعَالَمَ حَتَّى بَذَلَ ابْنَهُ الْوَحِيدَ، لِكَيْ لاَ يَهْلِكَ كُلُّ مَنْ يُؤْمِنُ بِهِ، بَلْ تَكُونُ لَهُ الْحَيَاةُ الأَبَدِيَّةُ.", "يوحنا 16:3"], ["قَالَ لَهُ يَسُوعُ: «أَنَا هُوَ الطَّرِيقُ وَالْحَقُّ وَالْحَيَاةُ. لَيْسَ أَحَدٌ يَأْتِي إِلَى الآبِ إِلاَّ بِي.", "يوحنا 6:14"], ["وَلكِنَّ اللهَ بَيَّنَ مَحَبَّتَهُ لَنَا، لأَنَّهُ وَنَحْنُ بَعْدُ خُطَاةٌ مَاتَ الْمَسِيحُ لأَجْلِنَا.", "رومية 8:5"], ["لأَنَّ أُجْرَةَ الْخَطِيَّةِ هِيَ مَوْتٌ، وَأَمَّا هِبَةُ اللهِ فَهِيَ حَيَاةٌ أَبَدِيَّةٌ بِالْمَسِيحِ يَسُوعَ رَبِّنَا.", "رومية 23:6"], ["وَنَحْنُ نَعْلَمُ أَنَّ كُلَّ الأَشْيَاءِ تَعْمَلُ مَعًا لِلْخَيْرِ لِلَّذِينَ يُحِبُّونَ اللهَ، الَّذِينَ هُمْ مَدْعُوُّونَ حَسَبَ قَصْدِهِ.", "رومية 28:8"], ["فَأَطْلُبُ إِلَيْكُمْ أَيُّهَا الإِخْوَةُ بِرَأْفَةِ اللهِ أَنْ تُقَدِّمُوا أَجْسَادَكُمْ ذَبِيحَةً حَيَّةً مُقَدَّسَةً مَرْضِيَّةً عِنْدَ اللهِ، عِبَادَتَكُمُ الْعَقْلِيَّةَ.", "رومية 1:12"], ["لِتَصِرْ كُلُّ أُمُورِكُمْ فِي مَحَبَّةٍ.", "كورنثوس الأولى 14:16"], ["فَقَالَ لِي: تَكْفِيكَ نِعْمَتِي، لأَنَّ قُوَّتِي فِي الضَّعْفِ تُكْمَلُ. فَبِكُلِّ سُرُورٍ أَفْتَخِرُ بِالْحَرِيِّ فِي ضَعَفَاتِي، لِكَيْ تَحِلَّ عَلَيَّ قُوَّةُ الْمَسِيحِ.", "كورنثوس الثانية 9:12"], ["لأَنَّكُمْ بِالنِّعْمَةِ مُخَلَّصُونَ، بِالإِيمَانِ، وَذلِكَ لَيْسَ مِنْكُمْ. هُوَ عَطِيَّةُ اللهِ. لَيْسَ مِنْ أَعْمَال كَيْلاَ يَفْتَخِرَ أَحَدٌ.", "أفسس 8:2-9"], ["لأَنَّنَا نَحْنُ عَمَلُهُ، مَخْلُوقِينَ فِي الْمَسِيحِ يَسُوعَ لأَعْمَال صَالِحَةٍ، قَدْ سَبَقَ اللهُ فَأَعَدَّهَا لِكَيْ نَسْلُكَ فِيهَا.", "أفسس 10:2"], ["لاَ تَهْتَمُّوا بِشَيْءٍ، بَلْ فِي كُلِّ شَيْءٍ بِالصَّلاَةِ وَالدُّعَاءِ مَعَ الشُّكْرِ، لِتُعْلَمْ طِلْبَاتُكُمْ لَدَى اللهِ.", "فيلبي 6:4"], ["كُلُّ الْكِتَابِ هُوَ مُوحًى بِهِ مِنَ اللهِ، وَنَافِعٌ لِلتَّعْلِيمِ وَالتَّوْبِيخِ، لِلتَّقْوِيمِ وَالتَّأْدِيبِ الَّذِي فِي الْبِرِّ.", "تيموثاوس الثانية 16:3"], ["مُلْقِينَ كُلَّ هَمِّكُمْ عَلَيْهِ، لأَنَّهُ هُوَ يَعْتَنِي بِكُمْ.", "بطرس الأولى 7:5"], ["إِنِ اعْتَرَفْنَا بِخَطَايَانَا فَهُوَ أَمِينٌ وَعَادِلٌ، حَتَّى يَغْفِرَ لَنَا خَطَايَانَا وَيُطَهِّرَنَا مِنْ كُلِّ إِثْمٍ.", "يوحنا الأولى 9:1"]];
-var installPrompt=null;
-window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e;var b=document.getElementById('installApp');if(b)b.style.display=''});
+var installPrompt=window.__installPrompt||null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e;window.__installPrompt=e});
 window.addEventListener('appinstalled',function(){installPrompt=null;var b=document.getElementById('installApp');if(b)b.style.display='none';toast('تم التحميل على الموبايل، ربنا يباركك.')});
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 function installBtnHtml(){if(isStandalone())return '';return '<button class="btn" id="installApp" style="width:100%;margin-bottom:14px;padding:14px;font-size:16.5px">📲 اضغط للتحميل على الموبايل</button>'}
 document.addEventListener('click',async function(e){
  if(!e.target.closest||!e.target.closest('#installApp'))return;
- if(installPrompt){installPrompt.prompt();var r=await installPrompt.userChoice;if(r&&r.outcome==='accepted')installPrompt=null;return}
+ installPrompt=installPrompt||window.__installPrompt;if(installPrompt){installPrompt.prompt();var r=await installPrompt.userChoice;if(r&&r.outcome==='accepted')installPrompt=null;return}
  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
- alert(ios?'لتحميل الموقع على موبايلك:\n\n1) دوس زرار المشاركة ⬆️ اللي تحت في سفاري\n2) اختار «إضافة إلى الشاشة الرئيسية»\n3) دوس «إضافة»\n\nهتلاقي أيقونة الموقع على شاشتك زي أي أبلكيشن.':'لتحميل الموقع على موبايلك:\n\n1) دوس التلات نقط ⋮ فوق في المتصفح\n2) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»\n3) دوس «تثبيت»\n\nهتلاقي أيقونة الموقع على شاشتك زي أي أبلكيشن.');
+ if(ios){alert('لتحميل الموقع على موبايلك:\n\n1) دوس زرار المشاركة ⬆️ اللي تحت في سفاري\n2) اختار «إضافة إلى الشاشة الرئيسية»\n3) دوس «إضافة»');return}
+ var chk=async function(u){try{var r=await fetch(u,{cache:'no-store'});return r.ok?'✅':'❌ ('+r.status+')'}catch(e){return '❌'}};
+ var reg=('serviceWorker' in navigator)?await navigator.serviceWorker.getRegistration().catch(function(){return null}):null;
+ alert('المتصفح لسه مفعّلش التثبيت المباشر.\n\nفحص الملفات:\nmanifest.json '+await chk('manifest.json')+'\nsw.js '+await chk('sw.js')+'\nicon-192.png '+await chk('icon-192.png')+'\nicon-512.png '+await chk('icon-512.png')+'\nخدمة التثبيت '+(reg?'✅':'❌')+'\n\nلو كله ✅: امسح الاختصار القديم من الشاشة، واقفل الصفحة وافتحها تاني واستنى ١٠ ثواني ودوس الزرار.\nلو فيه ❌ ابعتلي صورة الرسالة دي.');
 });
 function verseHtml(seed){var d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),h=0,s=String(seed||'');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;var v=VERSES[(day+h)%VERSES.length];return '<div class="verse"><div class="vt">📖 آية اليوم</div><p>“'+esc(v[0])+'”</p><small>('+esc(v[1])+')</small></div>'}
 function heroHtml(){var g=new Date().getHours()<12?'صباح الخير':'مساء الخير';return '<div class="hero"><small>'+g+'</small><h2>'+esc(me.full_name)+'</h2><p>ربنا يبارك خدمتك.</p></div>'}
