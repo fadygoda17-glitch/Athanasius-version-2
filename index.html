@@ -510,7 +510,7 @@ async function start(){root.innerHTML=brandHtml()+'<div class="skelwrap"><div cl
  var r=await sb.from('profiles').select('*').eq('id',u.data.user.id).maybeSingle();
  if(r.error||!r.data){if(!navigator.onLine&&restoreCache())return;await gate(u.data.user);return}
  if(!r.data.is_active){await sb.auth.signOut();loginView('هذا الحساب غير مفعّل. تواصل مع مسؤول الخدمة.');return}
- me=r.data;curMeeting=me.is_super?(localStorage.getItem('curMeeting')||me.meeting_id||'athanasius'):(me.meeting_id||'athanasius');S={people:[],sessions:[],records:[],visits:[],logs:[],profiles:[me],rp:null,reqs:[],mem:[],questions:[],reqOk:false};
+ me=r.data;curMeeting=me.is_super?(localStorage.getItem('curMeeting')||me.meeting_id||'athanasius'):(me.meeting_id||'athanasius');if(!MEETINGS[curMeeting])curMeeting='athanasius';S={people:[],sessions:[],records:[],visits:[],logs:[],profiles:[me],rp:null,reqs:[],mem:[],questions:[],reqOk:false};
  await computePerms();await loadAllData();var ex=await sb.from('people').select('gender,birth_month,birth_day,birth_year').limit(1);S.ext=!ex.error;
  S.ch=sb.channel('app-sync').on('postgres_changes',{event:'*',schema:'public'},function(p){sched(p.table)}).subscribe(function(st){
   if(st==='SUBSCRIBED'){var was=down;down=false;setStatus();if(was)loadAllData().then(function(){paint()})}
