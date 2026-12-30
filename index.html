@@ -218,7 +218,10 @@ nav#nav button.on{background:var(--pri);color:var(--onpri)}
 @keyframes bdaySway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 body.bday{background-image:radial-gradient(circle,#f48fb1 3px,transparent 4px),radial-gradient(circle,#81d4fa 3px,transparent 4px),radial-gradient(circle,#ffe082 3px,transparent 4px),radial-gradient(circle,#a5d6a7 3px,transparent 4px);background-size:120px 120px,150px 150px,180px 180px,210px 210px;background-position:0 0,40px 60px,80px 20px,20px 100px}
 #bdayGarland{position:fixed;top:0;left:0;right:0;height:26px;z-index:140;pointer-events:none;background:repeating-linear-gradient(90deg,#e91e63 0 26px,#ff9800 26px 52px,#ffeb3b 52px 78px,#4caf50 78px 104px,#2196f3 104px 130px,#9c27b0 130px 156px);clip-path:polygon(0 0,100% 0,100% 35%,97.5% 100%,95% 35%,92.5% 100%,90% 35%,87.5% 100%,85% 35%,82.5% 100%,80% 35%,77.5% 100%,75% 35%,72.5% 100%,70% 35%,67.5% 100%,65% 35%,62.5% 100%,60% 35%,57.5% 100%,55% 35%,52.5% 100%,50% 35%,47.5% 100%,45% 35%,42.5% 100%,40% 35%,37.5% 100%,35% 35%,32.5% 100%,30% 35%,27.5% 100%,25% 35%,22.5% 100%,20% 35%,17.5% 100%,15% 35%,12.5% 100%,10% 35%,7.5% 100%,5% 35%,2.5% 100%,0 35%)}
-.bday-bal{position:fixed;bottom:-70px;z-index:141;pointer-events:none;font-size:44px;animation:bdayRise linear forwards}
+.bday-bal{position:fixed;bottom:-70px;z-index:141;pointer-events:auto;cursor:pointer;font-size:52px;animation:bdayRise linear forwards;-webkit-tap-highlight-color:transparent;user-select:none}
+.bday-fall{position:fixed;top:-50px;z-index:140;pointer-events:none;animation:bdayFall linear forwards}
+@keyframes bdayFall{to{transform:translateY(112vh) rotate(320deg)}}
+#bdayScore{position:fixed;top:36px;inset-inline-end:12px;z-index:143;background:rgba(20,40,75,.88);color:#ffe082;font-weight:800;border:1px solid rgba(255,224,130,.5);border-radius:99px;padding:6px 16px;font-size:16px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 @keyframes bdayRise{to{transform:translateY(-115vh) rotate(14deg)}}
 .bday-pop{position:fixed;z-index:142;pointer-events:none;font-size:34px;transform:translate(-50%,-50%);animation:bdayPop .7s ease-out forwards}
 @keyframes bdayPop{0%{opacity:1;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.9)}}
@@ -291,16 +294,29 @@ function birthdayHtml(p){
  +'<div class="bals">🎈🎊🎈🎉🎈</div>'
  +'<button class="btn" id="bdayPlay" style="margin-top:14px;background:#fff;color:#c2185b;font-size:17px;padding:10px 26px">🎵 اسمع أغنية عيد ميلادك</button></div>';
 }
-var bdayTimer=null,bdayAudio=null,bdayPlaying=false;
+var bdayTimer=null,bdayAudio=null,bdayPlaying=false,bdayScore=0;
+function bdayPopAt(x,y,txt){
+ var pop=document.createElement('div');pop.className='bday-pop';pop.textContent=txt||'💥✨';
+ pop.style.left=x+'px';pop.style.top=y+'px';document.body.appendChild(pop);
+ setTimeout(function(){pop.remove()},750);
+ try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  var ctx=bdayPopAt.ctx||(bdayPopAt.ctx=new AC()),o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='square';o.frequency.setValueAtTime(520,ctx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(90,ctx.currentTime+0.09);
+  g.gain.setValueAtTime(0.18,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.1);
+  o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.11);
+ }catch(e){}
+}
 function playBirthdaySong(){
  var btn=document.getElementById('bdayPlay'),box=document.getElementById('bdayYt');
  if(!box&&btn){box=document.createElement('div');box.id='bdayYt';
-  box.style.cssText='margin-top:14px;border-radius:14px;overflow:hidden;max-width:360px;margin-inline:auto';
+  box.style.cssText='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';
   btn.parentNode.appendChild(box)}
  if(bdayPlaying){if(box)box.innerHTML='';bdayPlaying=false;
   if(btn)btn.textContent='🎵 اسمع أغنية عيد ميلادك';return}
  bdayPlaying=true;if(btn)btn.textContent='⏹️ وقّف الأغنية';
- if(box)box.innerHTML='<iframe width="100%" height="203" style="display:block;border:0" '
+ if(box)box.innerHTML='<iframe width="1" height="1" style="display:block;border:0" '
   +'src="https://www.youtube-nocookie.com/embed/q8ZuKERc_m4?autoplay=1&rel=0&playsinline=1" '
   +'title="Happy Birthday" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
 }
@@ -317,8 +333,16 @@ function birthdayFx(p){
   var spawn=function(){
    var b=document.createElement('div');b.className='bday-bal';
    b.textContent=['🎈','🎈','🎈','🪅'][Math.floor(Math.random()*4)];
-   b.style.left=(4+Math.random()*88)+'vw';
-   var dur=5200+Math.random()*2600;b.style.animationDuration=dur+'ms';
+   b.style.left=(4+Math.random()*86)+'vw';
+   var dur=7500+Math.random()*3500;b.style.animationDuration=dur+'ms';
+   b.title='فرقعني';
+   b.onclick=function(ev){
+    var r=b.getBoundingClientRect();
+    bdayPopAt(r.left+r.width/2,r.top+r.height/2,'💥🎉');
+    b.remove();bdayScore++;
+    var sc=document.getElementById('bdayScore');
+    if(sc)sc.textContent='🎈 فرقعت '+bdayScore;
+   };
    document.body.appendChild(b);
    setTimeout(function(){
     var r=b.getBoundingClientRect(),pop=document.createElement('div');
@@ -328,10 +352,27 @@ function birthdayFx(p){
     setTimeout(function(){pop.remove()},750);
    },dur*(0.45+Math.random()*0.4));
   };
+  var fall=function(){
+   var f=document.createElement('div');f.className='bday-fall';
+   var gift=Math.random()<0.35;
+   f.textContent=gift?'🎁':['❄️','❄️','🌨️','✨'][Math.floor(Math.random()*4)];
+   f.style.left=(2+Math.random()*94)+'vw';
+   f.style.fontSize=(gift?30+Math.random()*14:16+Math.random()*16)+'px';
+   f.style.animationDuration=(4200+Math.random()*3800)+'ms';
+   f.style.opacity=0.75+Math.random()*0.25;
+   document.body.appendChild(f);
+   setTimeout(function(){f.remove()},8200);
+  };
+  if(!document.getElementById('bdayScore')){
+   var sc=document.createElement('div');sc.id='bdayScore';
+   sc.textContent='🎈 فرقع البلالين';document.body.appendChild(sc);
+  }
   spawn();setTimeout(spawn,350);setTimeout(spawn,700);
-  bdayTimer=setInterval(spawn,1100);
+  for(var i2=0;i2<8;i2++)setTimeout(fall,i2*220);
+  bdayTimer=setInterval(function(){spawn();fall();if(Math.random()<0.6)fall()},1000);
  }
- if(!on&&bdayTimer){clearInterval(bdayTimer);bdayTimer=null}
+ if(!on&&bdayTimer){clearInterval(bdayTimer);bdayTimer=null;
+  var sc2=document.getElementById('bdayScore');if(sc2)sc2.remove()}
 }
 function avHtml(p,cls){cls=cls||'pl-av';if(p&&p.photo_url)return '<div class="'+cls+'"><img loading="lazy" data-full="'+esc(p.photo_url)+'" src="'+esc(p.photo_url)+'" alt=""></div>';return '<div class="'+cls+'">'+esc(((p&&p.full_name)||'؟').trim().charAt(0))+'</div>'}
 function photoBox(url){return '<div class="card" style="text-align:center"><h2>📷 صورتي</h2>'+(url?'<img data-full="'+esc(url)+'" src="'+esc(url)+'" style="cursor:zoom-in;width:110px;height:110px;object-fit:cover;border-radius:28px;margin:6px auto;display:block" alt="">':'<p class="muted">حط صورتك عشان الخدام يعرفوك بسرعة.</p>')+'<label class="btn" style="display:inline-block;cursor:pointer">'+(url?'غيّر الصورة':'اختر صورة')+'<input id="myPhoto" type="file" accept="image/*" style="display:none"></label>'+(url?' <button class="btn ghost" id="photoDel">امسح الصورة</button>':'')+'<p class="muted" style="margin:8px 0 0">الصورة هتتصغر وتتضغط لوحدها قبل ما تترفع.</p></div>'}
