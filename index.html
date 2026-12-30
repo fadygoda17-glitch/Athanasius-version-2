@@ -308,20 +308,48 @@ function bdayPopAt(x,y,txt){
   o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.11);
  }catch(e){}
 }
-var bdaySong=null;
+var bdaySong=null,bdayLeft=0,bdayAutoDone=false;
+function bdayEnsureSong(){
+ if(bdaySong)return bdaySong;
+ bdaySong=new Audio('birthday.mp3');bdaySong.preload='auto';
+ bdaySong.onended=function(){
+  bdayLeft--;
+  if(bdayLeft>0){bdaySong.currentTime=0;bdaySong.play().catch(function(){})}
+  else{bdayPlaying=false;var b=document.getElementById('bdayPlay');
+   if(b)b.textContent='🎵 اسمعها تاني'}
+ };
+ bdaySong.onerror=function(){bdayPlaying=false;bdayLeft=0};
+ return bdaySong;
+}
+function bdayAutoPlay(){
+ if(bdayAutoDone||bdayPlaying)return;
+ bdayLeft=3;
+ var s=bdayEnsureSong();
+ s.play().then(function(){
+  bdayAutoDone=true;bdayPlaying=true;
+  var b=document.getElementById('bdayPlay');if(b)b.textContent='⏹️ وقّف الأغنية';
+ }).catch(function(){
+  var start=function(){
+   document.removeEventListener('pointerdown',start,true);
+   document.removeEventListener('keydown',start,true);
+   if(!bdayAutoDone&&!bdayPlaying){bdayLeft=3;
+    s.play().then(function(){bdayAutoDone=true;bdayPlaying=true;
+     var b=document.getElementById('bdayPlay');if(b)b.textContent='⏹️ وقّف الأغنية';
+    }).catch(function(){})}
+  };
+  document.addEventListener('pointerdown',start,true);
+  document.addEventListener('keydown',start,true);
+ });
+}
 function playBirthdaySong(){
  var btn=document.getElementById('bdayPlay');
  if(bdayPlaying){if(bdaySong){bdaySong.pause();bdaySong.currentTime=0}
-  bdayPlaying=false;if(btn)btn.textContent='🎵 اسمع أغنية عيد ميلادك';return}
- if(!bdaySong){bdaySong=new Audio('birthday.mp3');bdaySong.preload='auto';
-  bdaySong.onended=function(){bdayPlaying=false;
-   var b=document.getElementById('bdayPlay');if(b)b.textContent='🎵 اسمعها تاني'};
-  bdaySong.onerror=function(){bdayPlaying=false;
-   var b=document.getElementById('bdayPlay');if(b)b.textContent='🎵 اسمع أغنية عيد ميلادك';
-   toast('ملف الأغنية birthday.mp3 مش موجود جنب الموقع لسه')};
- }
+  bdayPlaying=false;bdayLeft=0;bdayAutoDone=true;
+  if(btn)btn.textContent='🎵 اسمع أغنية عيد ميلادك';return}
+ bdayLeft=3;bdayAutoDone=true;
+ var s=bdayEnsureSong();s.currentTime=0;
  bdayPlaying=true;if(btn)btn.textContent='⏹️ وقّف الأغنية';
- bdaySong.play().catch(function(){bdayPlaying=false;
+ s.play().catch(function(){bdayPlaying=false;bdayLeft=0;
   if(btn)btn.textContent='🎵 اسمع أغنية عيد ميلادك';
   toast('ملف الأغنية birthday.mp3 مش موجود جنب الموقع لسه')});
 }
@@ -334,6 +362,7 @@ function birthdayFx(p){
  var g=document.getElementById('bdayGarland');
  if(on&&!g){g=document.createElement('div');g.id='bdayGarland';document.body.appendChild(g)}
  if(!on&&g)g.remove();
+ if(on)bdayAutoPlay();
  if(on&&!bdayTimer){
   var spawn=function(){
    var b=document.createElement('div');b.className='bday-bal';
