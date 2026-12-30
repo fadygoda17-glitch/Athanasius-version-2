@@ -485,7 +485,7 @@ var LOAD={
 var TMAP={people:'people',attendance_sessions:'sessions',attendance_records:'records',follow_up_records:'visits',activity_logs:'logs',profiles:'profiles',access_requests:'reqs',member_accounts:'mem',member_questions:'questions',servant_attendance_sessions:'ssessions',servant_attendance_records:'srecords'};
 async function loadOne(k){try{var old=k==='sessions'?S.sessions.map(function(x){return x.id}):null,oldR=k==='reqs'?S.reqs.map(function(x){return x.id}):null;S[k]=await LOAD[k]();if(old){var nw=S.sessions.filter(function(x){return old.indexOf(x.id)<0&&!mySess[x.id]});if(nw.length)toast('سُجّل حضور «'+nw[0].title+'» بتاريخ '+nw[0].meeting_date+' من خادم آخر.')}if(k==='profiles')await refreshMe();if(oldR&&S.reqOk){var nr=S.reqs.filter(function(x){return x.status==='pending'&&oldR.indexOf(x.id)<0});if(nr.length)toast('طلب انضمام جديد: '+nr[0].full_name)}paint()}catch(e){err(e)}}
 function scopeFilter(){var pids={},sids={};S.people.forEach(function(p){pids[p.id]=1});S.sessions.forEach(function(s){sids[s.id]=1});S.records=S.records.filter(function(x){return sids[x.session_id]});S.visits=S.visits.filter(function(x){return pids[x.person_id]});S.mem=S.mem.filter(function(x){return pids[x.person_id]});S.questions=S.questions.filter(function(x){return x.meeting_id===curMeeting})}
-async function loadAllData(){var ks=Object.keys(LOAD);try{var r=await Promise.all(ks.map(function(k){return LOAD[k]()}));ks.forEach(function(k,i){S[k]=r[i]});scopeFilter();await refreshMe()}catch(e){err(e)}}
+async function loadAllData(){var ks=Object.keys(LOAD);try{var r=await Promise.all(ks.map(function(k){return LOAD[k]()}));ks.forEach(function(k,i){S[k]=r[i]});scopeFilter();await refreshMe();cacheState();syncAtt()}catch(e){if(navigator.onLine)err(e)}}
 async function refreshMe(){var p=S.profiles.find(function(x){return x.id===me.id});if(p){me=p;if(!p.is_active){await logout();return}await computePerms()}}
 async function computePerms(){
  if(!S.rp){var r=await sb.from('role_permissions').select('*');S.rp=r.data||[]}
@@ -493,10 +493,22 @@ async function computePerms(){
 }
 function sched(table){var k=TMAP[table];if(!k)return;clearTimeout(timers[k]);timers[k]=setTimeout(function(){loadOne(k)},300)}
 
+function attQueue(){try{return JSON.parse(localStorage.getItem('attQueue')||'[]')}catch(e){return[]}}
+function setAttQueue(q){try{localStorage.setItem('attQueue',JSON.stringify(q))}catch(e){}setStatus()}
+function queueAtt(changes){var q=attQueue();changes.forEach(function(c){var k=[curMeeting,sel,selTitle,c.person_id].join('|');q=q.filter(function(x){return x.k!==k});q.push({k:k,meeting:curMeeting,date:sel,title:selTitle,person_id:c.person_id,present:!!c.present})});setAttQueue(q);applyLocalAtt(changes)}
+function applyLocalAtt(changes){var s=S.sessions.find(function(x){return x.meeting_date===sel&&x.title===selTitle});if(!s){s={id:'offline-'+curMeeting+'-'+sel+'-'+selTitle,meeting_date:sel,title:selTitle,meeting_id:curMeeting};S.sessions.push(s)}changes.forEach(function(c){var r=S.records.find(function(x){return x.session_id===s.id&&x.person_id===c.person_id});if(r)r.present=!!c.present;else S.records.push({session_id:s.id,person_id:c.person_id,present:!!c.present})})}
+async function saveAtt(changes){if(navigator.onLine){var r=await sb.rpc('save_attendance',{p_date:sel,p_title:selTitle,p_meeting:curMeeting,p_changes:changes});if(!r.error){if(r.data)mySess[r.data]=1;return{offline:false}}if(!/fetch|network|failed|load/i.test(r.error.message||''))throw r.error}queueAtt(changes);return{offline:true}}
+var syncingAtt=false;
+async function syncAtt(){if(syncingAtt||!navigator.onLine||!me||!S)return;var q=attQueue();if(!q.length)return;syncingAtt=true;try{var groups={};q.forEach(function(x){var g=[x.meeting,x.date,x.title].join('|');(groups[g]=groups[g]||[]).push(x)});for(var g in groups){var items=groups[g],f=items[0];var r=await sb.rpc('save_attendance',{p_date:f.date,p_title:f.title,p_meeting:f.meeting,p_changes:items.map(function(x){return{person_id:x.person_id,present:x.present}})});if(r.error)throw r.error;if(r.data)mySess[r.data]=1;var keys=items.map(function(x){return x.k});setAttQueue(attQueue().filter(function(x){return keys.indexOf(x.k)<0}))}toast('اترفع الحضور اللي كان متسجل من غير نت ✅');await loadAllData();paint(true)}catch(e){}finally{syncingAtt=false;setStatus()}}
+window.addEventListener('online',function(){down=false;setStatus();syncAtt()});
+window.addEventListener('offline',function(){down=true;setStatus()});
+function cacheState(){try{localStorage.setItem('offlineCache',JSON.stringify({me:me,curMeeting:curMeeting,perms:perms,people:S.people,sessions:S.sessions.filter(function(s){return String(s.id).indexOf('offline-')!==0}),records:S.records,profiles:S.profiles,visits:S.visits}))}catch(e){}}
+function restoreCache(){try{var c=JSON.parse(localStorage.getItem('offlineCache')||'null');if(!c||!c.me)return false;me=c.me;curMeeting=c.curMeeting||curMeeting;perms=c.perms||{};S={people:c.people||[],sessions:c.sessions||[],records:c.records||[],visits:c.visits||[],logs:[],profiles:c.profiles||[me],rp:[],reqs:[],mem:[],questions:[],reqOk:false};down=true;shell();route();setStatus();toast('انت من غير نت، شغال على آخر بيانات محفوظة عندك');return true}catch(e){return false}}
 async function start(){root.innerHTML=brandHtml()+'<div class="skelwrap"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
- var u=(await sb.auth.getUser());if(!u.data||!u.data.user){loginView();return}
+ var u=null;try{u=await sb.auth.getUser()}catch(e){}
+ if(!u||!u.data||!u.data.user){if(restoreCache())return;loginView();return}
  var r=await sb.from('profiles').select('*').eq('id',u.data.user.id).maybeSingle();
- if(r.error||!r.data){await gate(u.data.user);return}
+ if(r.error||!r.data){if(!navigator.onLine&&restoreCache())return;await gate(u.data.user);return}
  if(!r.data.is_active){await sb.auth.signOut();loginView('هذا الحساب غير مفعّل. تواصل مع مسؤول الخدمة.');return}
  me=r.data;curMeeting=me.is_super?(localStorage.getItem('curMeeting')||me.meeting_id||'athanasius'):(me.meeting_id||'athanasius');S={people:[],sessions:[],records:[],visits:[],logs:[],profiles:[me],rp:null,reqs:[],mem:[],questions:[],reqOk:false};
  await computePerms();await loadAllData();var ex=await sb.from('people').select('gender,birth_month,birth_day,birth_year').limit(1);S.ext=!ex.error;
@@ -507,7 +519,7 @@ async function start(){root.innerHTML=brandHtml()+'<div class="skelwrap"><div cl
  if(!window.__poll){window.__poll=setInterval(function(){if(S&&me&&!document.hidden&&!typing())loadAllData().then(function(){paint()})},20000)}
  shell();route();
 }
-function setStatus(){var e=document.getElementById('st');if(e)e.innerHTML='<span class="dot'+(down?'':' ok')+'"></span>'+(down?'جارٍ إعادة الاتصال…':'متصل')}
+function setStatus(){var e=document.getElementById('st');if(!e)return;var q=0;try{q=JSON.parse(localStorage.getItem('attQueue')||'[]').length}catch(x){}e.innerHTML='<span class="dot'+(down||!navigator.onLine?'':' ok')+'"></span>'+(!navigator.onLine?'من غير نت':down?'جارٍ إعادة الاتصال…':'متصل')+(q?' · ⏳ '+q+' حضور مستني يترفع':'')}
 
 /* ---------- الهيكل ---------- */
 var IDN=['مطرانية شبرا الخيمة وتوابعها','كنيسة القديس مارمرقس الرسول','اجتماع البابا أثناسيوس للجامعيين'];
@@ -1197,7 +1209,7 @@ async function onClick(e){
  else if(id==='pall'){showAllS=!showAllS;paint(true)}
  else if(id==='td'){sel=today();paint(true)}
  else if(d.go){var gs=S.sessions.find(function(x){return x.id===d.go});if(gs){sel=gs.meeting_date;selTitle=gs.title;tab='att';paint(true);window.scrollTo(0,0)}}
- else if(id==='allp'||id==='nonep'){var pr=id==='allp';e.target.disabled=true;var rb=await sb.rpc('save_attendance',{p_date:sel,p_title:selTitle,p_meeting:curMeeting,p_changes:S.people.map(function(p){return{person_id:p.id,present:pr}})});e.target.disabled=false;if(rb.error){err(rb.error);return}if(rb.data)mySess[rb.data]=1;await Promise.all([loadOne('sessions'),loadOne('records')]);paint(true)}
+ else if(id==='allp'||id==='nonep'){var pr=id==='allp';e.target.disabled=true;try{var rb=await saveAtt(S.people.map(function(p){return{person_id:p.id,present:pr}}));e.target.disabled=false;if(rb.offline)toast('اتسجل عندك، وهيترفع أول ما النت يرجع');else await Promise.all([loadOne('sessions'),loadOne('records')]);paint(true)}catch(x){e.target.disabled=false;err(x)}}
  else if(id==='vpdf'){pdfVisits()}
  else if(id==='px'){exportPeople()}
  else if(id==='ppdf'){pdfPeople()}
@@ -1234,9 +1246,10 @@ async function onChange(e){
  else if(t.id==='sdt'){ssel=t.value||today();paint(true)}
  else if(t.id==='stt'){sselTitle=(t.value.trim()||'الاجتماع').slice(0,80);paint(true)}
  else if(t.dataset.a){
-  var r=await sb.rpc('save_attendance',{p_date:sel,p_title:selTitle,p_meeting:curMeeting,p_changes:[{person_id:t.dataset.a,present:t.checked}]});
-  if(r.error){t.checked=!t.checked;err(r.error);return}if(r.data)mySess[r.data]=1;
-  await Promise.all([loadOne('sessions'),loadOne('records')]);
+  try{var r=await saveAtt([{person_id:t.dataset.a,present:t.checked}]);
+  if(r.offline){toast('اتسجل عندك، وهيترفع أول ما النت يرجع');paint(true)}
+  else await Promise.all([loadOne('sessions'),loadOne('records')]);
+  }catch(x){t.checked=!t.checked;err(x);return}
  }
  else if(t.id==='dt'){sel=t.value||today();paint(true)}
  else if(t.id==='ptt'){pTitle=t.value;paint(true)}
@@ -1409,12 +1422,10 @@ async function onScan(txt){
   var already=s&&attMap()[s.id]&&attMap()[s.id][id];
   if(already){if(m)m.textContent='⚠️ '+p.full_name+' متسجل حاضر أصلًا.';scanSound('dup')}
   else{
-   var r=await sb.rpc('save_attendance',{p_date:sel,p_title:selTitle,p_meeting:curMeeting,p_changes:[{person_id:id,present:true}]});
-   if(r.error)throw r.error;
-   if(r.data)mySess[r.data]=1;
-   if(m)m.textContent='✅ اتسجل حضور '+p.full_name;
+   var r=await saveAtt([{person_id:id,present:true}]);
+   if(m)m.textContent='✅ اتسجل حضور '+p.full_name+(r.offline?' (هيترفع لما النت يرجع)':'');
    scanSound('ok');if(navigator.vibrate)navigator.vibrate(120);
-   await Promise.all([loadOne('sessions'),loadOne('records')]);
+   if(!r.offline)await Promise.all([loadOne('sessions'),loadOne('records')]);else paint(true);
   }
  }catch(e){lastScan='';if(m)m.textContent='تعذّر التسجيل: '+((e&&e.message)||e);scanSound('err')}
  setTimeout(function(){scanBusy=false},900);
