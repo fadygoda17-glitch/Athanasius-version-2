@@ -293,38 +293,16 @@ function birthdayHtml(p){
 }
 var bdayTimer=null,bdayAudio=null,bdayPlaying=false;
 function playBirthdaySong(){
- var btn=document.getElementById('bdayPlay');
- if(bdayPlaying){try{speechSynthesis.cancel()}catch(e){}
-  if(bdayAudio){bdayAudio.close();bdayAudio=null}
-  bdayPlaying=false;if(btn)btn.textContent='🎵 اسمع أغنية عيد ميلادك';return}
+ var btn=document.getElementById('bdayPlay'),box=document.getElementById('bdayYt');
+ if(!box&&btn){box=document.createElement('div');box.id='bdayYt';
+  box.style.cssText='margin-top:14px;border-radius:14px;overflow:hidden;max-width:360px;margin-inline:auto';
+  btn.parentNode.appendChild(box)}
+ if(bdayPlaying){if(box)box.innerHTML='';bdayPlaying=false;
+  if(btn)btn.textContent='🎵 اسمع أغنية عيد ميلادك';return}
  bdayPlaying=true;if(btn)btn.textContent='⏹️ وقّف الأغنية';
- var P={G4:1,A4:1.12,B4:1.26,C5:1.33,D5:1.5,E5:1.68,F5:1.78,G5:2};
- var lines=[
-  [['Happy','G4'],['birthday','G4'],['to','A4'],['you','G4'],['','C5'],['','B4']],
-  [['Happy','G4'],['birthday','G4'],['to','A4'],['you','G4'],['','D5'],['','C5']],
-  [['Happy','G4'],['birthday','G4'],['dear','G5'],['friend','E5'],['','C5'],['','B4'],['','A4']],
-  [['Happy','F5'],['birthday','F5'],['to','E5'],['you','C5'],['','D5'],['','C5']]
- ];
- var flat=[];
- lines.forEach(function(l){l.forEach(function(s){if(s[0])flat.push(s)})});
- var voices=[];try{voices=speechSynthesis.getVoices()}catch(e){}
- var voice=voices.filter(function(v){return /^en/i.test(v.lang)&&/female|zira|samantha|google us english/i.test(v.name)})[0]
-        ||voices.filter(function(v){return /^en/i.test(v.lang)})[0]||null;
- var idx=0,round=0;
- var next=function(){
-  if(!bdayPlaying)return;
-  if(idx>=flat.length){round++;idx=0;
-   if(round>=2){bdayPlaying=false;var b=document.getElementById('bdayPlay');
-    if(b)b.textContent='🎵 اسمعها تاني';return}}
-  var s=flat[idx++],u=new SpeechSynthesisUtterance(s[0]);
-  u.lang='en-US';if(voice)u.voice=voice;
-  u.pitch=P[s[1]];u.rate=s[0]==='you'?0.55:0.72;u.volume=1;
-  u.onend=function(){setTimeout(next,s[0]==='you'?650:90)};
-  u.onerror=function(){setTimeout(next,120)};
-  speechSynthesis.speak(u);
- };
- try{speechSynthesis.cancel()}catch(e){}
- setTimeout(next,80);
+ if(box)box.innerHTML='<iframe width="100%" height="203" style="display:block;border:0" '
+  +'src="https://www.youtube-nocookie.com/embed/q8ZuKERc_m4?autoplay=1&rel=0&playsinline=1" '
+  +'title="Happy Birthday" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
 }
 document.addEventListener('click',function(e){
  if(e.target&&e.target.id==='bdayPlay')playBirthdaySong();
