@@ -321,23 +321,32 @@ function bdayEnsureSong(){
  bdaySong.onerror=function(){bdayPlaying=false;bdayLeft=0};
  return bdaySong;
 }
+var bdayWait=false;
 function bdayAutoPlay(){
  if(bdayAutoDone||bdayPlaying)return;
- bdayLeft=3;
- var s=bdayEnsureSong();
- s.play().then(function(){
-  bdayAutoDone=true;bdayPlaying=true;
-  var b=document.getElementById('bdayPlay');if(b)b.textContent='⏹️ وقّف الأغنية';
- }).catch(function(){
+ var tryPlay=function(){
+  bdayLeft=3;bdaySong=null;
+  var s=bdayEnsureSong();
+  return s.play().then(function(){
+   bdayAutoDone=true;bdayPlaying=true;bdayWait=false;
+   var b=document.getElementById('bdayPlay');if(b)b.textContent='⏹️ وقّف الأغنية';
+  });
+ };
+ tryPlay().catch(function(){
+  if(bdayWait)return;bdayWait=true;
   var start=function(){
+   if(bdayAutoDone||bdayPlaying){cleanup();return}
+   tryPlay().then(cleanup).catch(function(){});
+  };
+  var cleanup=function(){
    document.removeEventListener('pointerdown',start,true);
+   document.removeEventListener('touchend',start,true);
+   document.removeEventListener('click',start,true);
    document.removeEventListener('keydown',start,true);
-   if(!bdayAutoDone&&!bdayPlaying){bdayLeft=3;
-    s.play().then(function(){bdayAutoDone=true;bdayPlaying=true;
-     var b=document.getElementById('bdayPlay');if(b)b.textContent='⏹️ وقّف الأغنية';
-    }).catch(function(){})}
   };
   document.addEventListener('pointerdown',start,true);
+  document.addEventListener('touchend',start,true);
+  document.addEventListener('click',start,true);
   document.addEventListener('keydown',start,true);
  });
 }
