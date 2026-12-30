@@ -267,6 +267,17 @@ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){retur
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none'},5000)}
 function avHtml(p,cls){cls=cls||'pl-av';if(p&&p.photo_url)return '<div class="'+cls+'"><img loading="lazy" src="'+esc(p.photo_url)+'" alt=""></div>';return '<div class="'+cls+'">'+esc(((p&&p.full_name)||'؟').trim().charAt(0))+'</div>'}
 function photoBox(url){return '<div class="card" style="text-align:center"><h2>📷 صورتي</h2>'+(url?'<img src="'+esc(url)+'" style="width:110px;height:110px;object-fit:cover;border-radius:28px;margin:6px auto;display:block" alt="">':'<p class="muted">حط صورتك عشان الخدام يعرفوك بسرعة.</p>')+'<label class="btn" style="display:inline-block;cursor:pointer">'+(url?'غيّر الصورة':'اختر صورة')+'<input id="myPhoto" type="file" accept="image/*" style="display:none"></label>'+(url?' <button class="btn ghost" id="photoDel">امسح الصورة</button>':'')+'<p class="muted" style="margin:8px 0 0">الصورة هتتصغر وتتضغط لوحدها قبل ما تترفع.</p></div>'}
+function bindPhoto(){
+ var inp=document.getElementById('myPhoto');
+ if(inp)inp.onchange=async function(){if(!inp.files[0])return;toast('جارٍ رفع الصورة…');
+   try{var url=await uploadMyPhoto(inp.files[0]);mvInfo.photo_url=url;drawMember();toast('اتحطت صورتك، ربنا يباركك.')}
+   catch(x){err(x)}};
+ var del=document.getElementById('photoDel');
+ if(del)del.onclick=async function(){if(!confirm('تمسح صورتك؟'))return;
+   try{var uid=(await sb.auth.getUser()).data.user.id;await sb.storage.from('avatars').remove([uid+'/avatar.jpg']);
+   var r=await sb.rpc('set_my_photo',{p_url:null});if(r.error)throw r.error;
+   mvInfo.photo_url=null;drawMember();toast('اتمسحت الصورة.')}catch(x){err(x)}};
+}
 async function uploadMyPhoto(file){
  var bmp=await createImageBitmap(file),side=Math.min(bmp.width,bmp.height),cv=document.createElement('canvas');cv.width=cv.height=400;
  cv.getContext('2d').drawImage(bmp,(bmp.width-side)/2,(bmp.height-side)/2,side,side,0,0,400,400);
@@ -611,6 +622,7 @@ function drawMemberData(f){
   mvInfo.address=g('daddr');mvInfo.confession_father=g('dfather');mvInfo.confession_church=g('dchurch');mvInfo.academic_year=g('dyear');mvInfo.faculty=g('dfac');mvInfo.group_name=g('dyear');mvInfo.location_url=g('dloc');mvInfo.coordinates=g('dcoord');
   toast('تم حفظ بياناتك، ربنا يباركك.');
  };
+ bindPhoto();
 }
 function drawMember(){
  var f=mvInfo.gender==='female',first=String(mvInfo.full_name||'').trim().split(/\s+/)[0],st=rowsStats(mvRows),mo={};
