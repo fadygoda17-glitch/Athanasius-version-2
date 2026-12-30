@@ -210,7 +210,7 @@ nav#nav button.on{background:var(--pri);color:var(--onpri)}
 .pl-tools #q{font-size:16.5px;padding:12px 14px;border-radius:13px}
 .pl-list{display:flex;flex-direction:column;gap:10px}
 .pl-card{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:13px 14px;background:linear-gradient(160deg,rgba(176,141,60,.07),transparent 55%)}
-.pl-av img,.pp-av img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}.pl-av,.pp-av{overflow:hidden}.pl-av{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:21px;font-weight:800;color:#14284b;background:linear-gradient(150deg,#e8cf8f,#c9a24d)}
+.pl-av img,.pp-av img{cursor:zoom-in}#photoov{position:fixed;inset:0;background:rgba(5,10,20,.92);z-index:200;display:grid;place-items:center;padding:20px}#photoov img{max-width:100%;max-height:88vh;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}#photoov button{position:absolute;top:16px;inset-inline-start:16px}.pl-av img,.pp-av img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}.pl-av,.pp-av{overflow:hidden}.pl-av{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:21px;font-weight:800;color:#14284b;background:linear-gradient(150deg,#e8cf8f,#c9a24d)}
 .pl-main{flex:1;min-width:0}
 .pl-name{font-size:17.5px;font-weight:800;line-height:1.6}
 .pl-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
@@ -265,8 +265,19 @@ var root=document.getElementById('root');
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none'},5000)}
-function avHtml(p,cls){cls=cls||'pl-av';if(p&&p.photo_url)return '<div class="'+cls+'"><img loading="lazy" src="'+esc(p.photo_url)+'" alt=""></div>';return '<div class="'+cls+'">'+esc(((p&&p.full_name)||'؟').trim().charAt(0))+'</div>'}
-function photoBox(url){return '<div class="card" style="text-align:center"><h2>📷 صورتي</h2>'+(url?'<img src="'+esc(url)+'" style="width:110px;height:110px;object-fit:cover;border-radius:28px;margin:6px auto;display:block" alt="">':'<p class="muted">حط صورتك عشان الخدام يعرفوك بسرعة.</p>')+'<label class="btn" style="display:inline-block;cursor:pointer">'+(url?'غيّر الصورة':'اختر صورة')+'<input id="myPhoto" type="file" accept="image/*" style="display:none"></label>'+(url?' <button class="btn ghost" id="photoDel">امسح الصورة</button>':'')+'<p class="muted" style="margin:8px 0 0">الصورة هتتصغر وتتضغط لوحدها قبل ما تترفع.</p></div>'}
+function avHtml(p,cls){cls=cls||'pl-av';if(p&&p.photo_url)return '<div class="'+cls+'"><img loading="lazy" data-full="'+esc(p.photo_url)+'" src="'+esc(p.photo_url)+'" alt=""></div>';return '<div class="'+cls+'">'+esc(((p&&p.full_name)||'؟').trim().charAt(0))+'</div>'}
+function photoBox(url){return '<div class="card" style="text-align:center"><h2>📷 صورتي</h2>'+(url?'<img data-full="'+esc(url)+'" src="'+esc(url)+'" style="cursor:zoom-in;width:110px;height:110px;object-fit:cover;border-radius:28px;margin:6px auto;display:block" alt="">':'<p class="muted">حط صورتك عشان الخدام يعرفوك بسرعة.</p>')+'<label class="btn" style="display:inline-block;cursor:pointer">'+(url?'غيّر الصورة':'اختر صورة')+'<input id="myPhoto" type="file" accept="image/*" style="display:none"></label>'+(url?' <button class="btn ghost" id="photoDel">امسح الصورة</button>':'')+'<p class="muted" style="margin:8px 0 0">الصورة هتتصغر وتتضغط لوحدها قبل ما تترفع.</p></div>'}
+function showPhoto(url){
+ var ov=document.createElement('div');ov.id='photoov';
+ ov.innerHTML='<button class="btn ghost sm">✕ إغلاق</button><img src="'+esc(url)+'" alt="">';
+ ov.onclick=function(){ov.remove()};
+ document.body.appendChild(ov);
+ try{history.pushState({appBack:1},'',location.pathname+location.search)}catch(e){}
+}
+if(!window.__ph){window.__ph=1;document.addEventListener('click',function(e){
+ var im=e.target.closest?e.target.closest('img[data-full]'):null;
+ if(im){e.preventDefault();e.stopPropagation();showPhoto(im.getAttribute('data-full'))}
+},true)}
 function bindPhoto(){
  var inp=document.getElementById('myPhoto');
  if(inp)inp.onchange=async function(){if(!inp.files[0])return;toast('جارٍ رفع الصورة…');
@@ -360,6 +371,7 @@ function tabs(){var t=[['home','الرئيسية'],['people','أسماء الم�
 var navStack=[];
 function pushNav(noHist){navStack.push({tab:tab,viewId:viewId,prevTab:prevTab});if(navStack.length>50)navStack.shift();if(!noHist)try{history.pushState({appBack:1},'',location.pathname+location.search)}catch(e){}}
 function goBack(){
+ var pho=document.getElementById('photoov');if(pho){pho.remove();return}
  var pdf=document.getElementById('pdfov');if(pdf){pdf.remove();return}
  var qr=document.getElementById('qrov');if(qr){if(typeof stopScan==='function')stopScan();qr.remove();return}
  var prev=navStack.pop();
