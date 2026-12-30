@@ -210,6 +210,18 @@ nav#nav button.on{background:var(--pri);color:var(--onpri)}
 .pl-tools #q{font-size:16.5px;padding:12px 14px;border-radius:13px}
 .pl-list{display:flex;flex-direction:column;gap:10px}
 .pl-card{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:13px 14px;background:linear-gradient(160deg,rgba(176,141,60,.07),transparent 55%)}
+.bday-banner{position:relative;overflow:hidden;text-align:center;border-radius:20px;padding:26px 18px 22px;margin-bottom:14px;color:#fff;background:linear-gradient(140deg,#7b2d8b,#c2185b 55%,#ef6c00);box-shadow:0 14px 34px rgba(194,24,91,.35)}
+.bday-banner .cake{font-size:54px;line-height:1;animation:bdayBounce 1.2s ease-in-out infinite}
+.bday-banner h2{color:#fff;font-size:23px;margin:10px 0 6px;line-height:1.7}
+.bday-banner .bals{font-size:30px;letter-spacing:6px;animation:bdaySway 2.4s ease-in-out infinite}
+@keyframes bdayBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes bdaySway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+body.bday{background-image:radial-gradient(circle,#f48fb1 3px,transparent 4px),radial-gradient(circle,#81d4fa 3px,transparent 4px),radial-gradient(circle,#ffe082 3px,transparent 4px),radial-gradient(circle,#a5d6a7 3px,transparent 4px);background-size:120px 120px,150px 150px,180px 180px,210px 210px;background-position:0 0,40px 60px,80px 20px,20px 100px}
+#bdayGarland{position:fixed;top:0;left:0;right:0;height:26px;z-index:140;pointer-events:none;background:repeating-linear-gradient(90deg,#e91e63 0 26px,#ff9800 26px 52px,#ffeb3b 52px 78px,#4caf50 78px 104px,#2196f3 104px 130px,#9c27b0 130px 156px);clip-path:polygon(0 0,100% 0,100% 35%,97.5% 100%,95% 35%,92.5% 100%,90% 35%,87.5% 100%,85% 35%,82.5% 100%,80% 35%,77.5% 100%,75% 35%,72.5% 100%,70% 35%,67.5% 100%,65% 35%,62.5% 100%,60% 35%,57.5% 100%,55% 35%,52.5% 100%,50% 35%,47.5% 100%,45% 35%,42.5% 100%,40% 35%,37.5% 100%,35% 35%,32.5% 100%,30% 35%,27.5% 100%,25% 35%,22.5% 100%,20% 35%,17.5% 100%,15% 35%,12.5% 100%,10% 35%,7.5% 100%,5% 35%,2.5% 100%,0 35%)}
+.bday-bal{position:fixed;bottom:-70px;z-index:141;pointer-events:none;font-size:44px;animation:bdayRise linear forwards}
+@keyframes bdayRise{to{transform:translateY(-115vh) rotate(14deg)}}
+.bday-pop{position:fixed;z-index:142;pointer-events:none;font-size:34px;transform:translate(-50%,-50%);animation:bdayPop .7s ease-out forwards}
+@keyframes bdayPop{0%{opacity:1;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.9)}}
 .pl-av img,.pp-av img{cursor:zoom-in}#photoov{position:fixed;inset:0;background:rgba(5,10,20,.92);z-index:200;display:grid;place-items:center;padding:20px}#photoov img{max-width:100%;max-height:88vh;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}#photoov button{position:absolute;top:16px;inset-inline-start:16px}.pl-av img,.pp-av img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}.pl-av,.pp-av{overflow:hidden}.pl-av{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:21px;font-weight:800;color:#14284b;background:linear-gradient(150deg,#e8cf8f,#c9a24d)}
 .pl-main{flex:1;min-width:0}
 .pl-name{font-size:17.5px;font-weight:800;line-height:1.6}
@@ -265,6 +277,46 @@ var root=document.getElementById('root');
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none'},5000)}
+function isBirthday(p){
+ if(!p||!p.birth_day||!p.birth_month)return false;
+ var n=new Date(),d=n.getDate(),m=n.getMonth()+1;
+ if(+p.birth_day===d&&+p.birth_month===m)return true;
+ if(+p.birth_day===29&&+p.birth_month===2&&d===28&&m===2&&new Date(n.getFullYear(),1,29).getMonth()!==1)return true;
+ return false;
+}
+function birthdayHtml(p){
+ if(!isBirthday(p))return '';
+ return '<div class="bday-banner"><div class="bals">🎈🎉🎈🎊🎈</div><div class="cake">🎂</div>'
+ +'<h2>الخدمة بتقولك كل سنة وانت طيب<br>وربنا يفرح قلبك ويبارك حياتك</h2>'
+ +'<div class="bals">🎈🎊🎈🎉🎈</div></div>';
+}
+var bdayTimer=null;
+function birthdayFx(p){
+ var on=isBirthday(p);
+ document.body.classList.toggle('bday',on);
+ var g=document.getElementById('bdayGarland');
+ if(on&&!g){g=document.createElement('div');g.id='bdayGarland';document.body.appendChild(g)}
+ if(!on&&g)g.remove();
+ if(on&&!bdayTimer){
+  var spawn=function(){
+   var b=document.createElement('div');b.className='bday-bal';
+   b.textContent=['🎈','🎈','🎈','🪅'][Math.floor(Math.random()*4)];
+   b.style.left=(4+Math.random()*88)+'vw';
+   var dur=5200+Math.random()*2600;b.style.animationDuration=dur+'ms';
+   document.body.appendChild(b);
+   setTimeout(function(){
+    var r=b.getBoundingClientRect(),pop=document.createElement('div');
+    pop.className='bday-pop';pop.textContent='💥✨';
+    pop.style.left=(r.left+r.width/2)+'px';pop.style.top=(r.top+r.height/2)+'px';
+    document.body.appendChild(pop);b.remove();
+    setTimeout(function(){pop.remove()},750);
+   },dur*(0.45+Math.random()*0.4));
+  };
+  spawn();setTimeout(spawn,350);setTimeout(spawn,700);
+  bdayTimer=setInterval(spawn,1100);
+ }
+ if(!on&&bdayTimer){clearInterval(bdayTimer);bdayTimer=null}
+}
 function avHtml(p,cls){cls=cls||'pl-av';if(p&&p.photo_url)return '<div class="'+cls+'"><img loading="lazy" data-full="'+esc(p.photo_url)+'" src="'+esc(p.photo_url)+'" alt=""></div>';return '<div class="'+cls+'">'+esc(((p&&p.full_name)||'؟').trim().charAt(0))+'</div>'}
 function photoBox(url){return '<div class="card" style="text-align:center"><h2>📷 صورتي</h2>'+(url?'<img data-full="'+esc(url)+'" src="'+esc(url)+'" style="cursor:zoom-in;width:110px;height:110px;object-fit:cover;border-radius:28px;margin:6px auto;display:block" alt="">':'<p class="muted">حط صورتك عشان الخدام يعرفوك بسرعة.</p>')+'<label class="btn" style="display:inline-block;cursor:pointer">'+(url?'غيّر الصورة':'اختر صورة')+'<input id="myPhoto" type="file" accept="image/*" style="display:none"></label>'+(url?' <button class="btn ghost" id="photoDel">امسح الصورة</button>':'')+'<p class="muted" style="margin:8px 0 0">الصورة هتتصغر وتتضغط لوحدها قبل ما تترفع.</p></div>'}
 function showPhoto(url){
@@ -381,6 +433,7 @@ function goBack(){
  editId=confirmId=userEdit=null;clearHash();paint(true);window.scrollTo(0,0);
 }
 function shell(){
+ birthdayFx(me);
  root.innerHTML=brandHtml()+'<div class="layout"><nav id="nav" aria-label="التنقل"></nav><div class="content"><div class="userbar"><button class="btn ghost sm" id="backBtn" aria-label="رجوع">⬅️ رجوع</button><span id="who"></span>'+(me.is_super?'<select id="meetSel" style="width:auto;margin:0">'+Object.keys(MEETINGS).map(function(k){return '<option value="'+k+'"'+(curMeeting===k?' selected':'')+'>'+MEETINGS[k]+'</option>'}).join('')+'</select>':'')+'<span id="st"></span><button class="btn ghost sm" id="out">خروج</button></div><main id="app"></main></div></div>';
  document.getElementById('out').onclick=logout;document.getElementById('backBtn').onclick=function(){if(navStack.length||document.getElementById('pdfov')||document.getElementById('qrov')){try{history.back()}catch(e){goBack()}}else goBack()};var ms=document.getElementById('meetSel');if(ms)ms.onchange=async function(){curMeeting=ms.value;localStorage.setItem('curMeeting',curMeeting);editId=confirmId=userEdit=null;await loadAllData();shell();route()};
  document.getElementById('nav').onclick=async function(e){var b=e.target.closest('button'),t=b&&b.dataset.t;if(t){if(t!==tab)pushNav();tab=t;editId=confirmId=userEdit=null;clearHash();if(t==='questions')await loadOne('questions');paint(true);window.scrollTo(0,0)}};
@@ -414,7 +467,7 @@ function needs(){
 function home(){
  var ss=doneSessions(),m=attMap(),pct='—';
  if(ss.length&&S.people.length){var c=S.people.filter(function(p){return m[ss[0].id][p.id]}).length;pct=Math.round(c/S.people.length*100)+'%'}
- var n=needs(),h=verseHtml(me.id)+installBtnHtml()+heroHtml()+'<div class="pp-stats"><div class="pp-stat"><span class="ic">👥</span><b>'+S.people.length+'</b><span>إجمالي المخدومين</span></div><div class="pp-stat hl"><span class="ic">📈</span><b>'+pct+'</b><span>حضور آخر اجتماع</span></div><div class="pp-stat"><span class="ic">🤝</span><b>'+n.length+'</b><span>يحتاجون افتقاد</span></div></div><div class="card"><h2>🤝 يحتاجون افتقاد</h2>';
+ var n=needs(),h=verseHtml(me.id)+installBtnHtml()+birthdayHtml(me)+heroHtml()+'<div class="pp-stats"><div class="pp-stat"><span class="ic">👥</span><b>'+S.people.length+'</b><span>إجمالي المخدومين</span></div><div class="pp-stat hl"><span class="ic">📈</span><b>'+pct+'</b><span>حضور آخر اجتماع</span></div><div class="pp-stat"><span class="ic">🤝</span><b>'+n.length+'</b><span>يحتاجون افتقاد</span></div></div><div class="card"><h2>🤝 يحتاجون افتقاد</h2>';
  if(!S.people.length)h+='<div class="empty">ابدأ بإضافة الأسماء من تبويب «الأسماء».</div>';
  else if(ss.length<2)h+='<div class="empty">سجّل الحضور في اجتماعين على الأقل ليظهر من غاب.</div>';
  else if(!n.length)h+='<div class="empty">الجميع متابَع. ربنا يبارك.</div>';
@@ -637,13 +690,14 @@ function drawMemberData(f){
  bindPhoto();
 }
 function drawMember(){
+ birthdayFx(mvInfo);
  var f=mvInfo.gender==='female',first=String(mvInfo.full_name||'').trim().split(/\s+/)[0],st=rowsStats(mvRows),mo={};
  mvRows.forEach(function(x){var k=x.s.meeting_date.slice(0,7);mo[k]=mo[k]||{p:0,n:0};mo[k].n++;if(x.present)mo[k].p++});
  var ks=Object.keys(mo).sort().slice(-6),rows=mvRows.slice().reverse();
  if(mvPage==='data')return drawMemberData(f);
  if(mvPage==='ask')return drawMemberAsk(f);
  root.innerHTML=brandHtml()+'<div class="content" style="padding-top:0"><div class="userbar"><span id="who">'+(f?'المخدومة ':'المخدوم ')+esc(mvInfo.full_name)+'</span><button class="btn ghost sm" id="mout">خروج</button></div>'
- +verseHtml(mvInfo.person_id||mvInfo.full_name)+installBtnHtml()+'<div class="hero"><small>'+(new Date().getHours()<12?'صباح الخير':'مساء الخير')+'</small><h2>'+esc(first)+'</h2><p>ربنا يبارك حياتك.</p></div>'
+ +verseHtml(mvInfo.person_id||mvInfo.full_name)+installBtnHtml()+birthdayHtml(mvInfo)+'<div class="hero"><small>'+(new Date().getHours()<12?'صباح الخير':'مساء الخير')+'</small><h2>'+esc(first)+'</h2><p>ربنا يبارك حياتك.</p></div>'
  +'<div class="card" style="text-align:center"><h2>QR الحضور بتاعك</h2><p class="muted">اعرض الكود ده للخادم المسؤول وانت داخل، هيتسجل حضورك على طول.</p><div id="myqr" style="display:flex;justify-content:center;min-height:220px;align-items:center">جاري تجهيز الكود…</div><button class="btn ghost sm" id="myqrdl" style="margin-top:12px">تحميل الكود صورة</button></div>'
   +'<div class="pp-stats"><div class="pp-stat hl"><span class="ic">⭐</span><b>'+st.P+'</b><span>نقطك</span></div><div class="pp-stat hl"><span class="ic">📈</span><b>'+(st.rate==null?'—':st.rate+'%')+'</b><span>نسبة حضورك</span></div><div class="pp-stat"><span class="ic">✅</span><b>'+st.P+'</b><span>مرات الحضور</span></div><div class="pp-stat"><span class="ic">🌙</span><b>'+st.A+'</b><span>مرات الغياب</span></div><div class="pp-stat"><span class="ic">🗓️</span><b>'+st.N+'</b><span>إجمالي الاجتماعات</span></div></div>'
   +'<div class="card"><h2>تفاصيل</h2><div class="dtl-grid"><div class="dtl"><span class="ic">📅</span><div><small>آخر حضور</small><b>'+esc(st.last||'غير مسجّل')+'</b></div></div><div class="dtl"><span class="ic">🔥</span><div><small>حضور متتالٍ حاليًا</small><b>'+st.cur+' اجتماع</b></div></div><div class="dtl"><span class="ic">🏆</span><div><small>أطول سلسلة حضور</small><b>'+st.best+' اجتماع</b></div></div></div></div>'
@@ -917,7 +971,7 @@ function sentence(l){
  return w+' بعملية '+a+'.';
 }
 function genPw(){var c='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint32Array(12),o='';crypto.getRandomValues(a);for(var i=0;i<12;i++)o+=c[a[i]%c.length];return o}
-function mine(){return '<div class="pp-hero"><div class="pp-top">'+avHtml(me,'pp-av')+'<div style="min-width:0"><h2>'+esc(me.full_name)+'</h2><div class="pp-chips">'+(me.email?'<span class="pp-chip" dir="ltr">✉️ '+esc(me.email)+'</span>':'')+'<span class="pp-chip">'+(me.is_super?'👑 مسؤول عام':me.role_key==='admin'?'⭐ مسؤول':'✝️ خادم')+'</span></div></div></div></div>'+photoBox(me.photo_url)+'<div class="card"><h2>🔑 تغيير كلمة السر</h2><input id="p1" type="password" dir="ltr" autocomplete="new-password" placeholder="كلمة السر الجديدة (8 حروف على الأقل)"><input id="p2" type="password" dir="ltr" autocomplete="new-password" placeholder="أعد كتابتها"><button class="btn" id="chgPw">تغيير كلمة السر</button></div>'}
+function mine(){return birthdayHtml(me)+'<div class="pp-hero"><div class="pp-top">'+avHtml(me,'pp-av')+'<div style="min-width:0"><h2>'+esc(me.full_name)+'</h2><div class="pp-chips">'+(me.email?'<span class="pp-chip" dir="ltr">✉️ '+esc(me.email)+'</span>':'')+'<span class="pp-chip">'+(me.is_super?'👑 مسؤول عام':me.role_key==='admin'?'⭐ مسؤول':'✝️ خادم')+'</span></div></div></div></div>'+photoBox(me.photo_url)+'<div class="card"><h2>🔑 تغيير كلمة السر</h2><input id="p1" type="password" dir="ltr" autocomplete="new-password" placeholder="كلمة السر الجديدة (8 حروف على الأقل)"><input id="p2" type="password" dir="ltr" autocomplete="new-password" placeholder="أعد كتابتها"><button class="btn" id="chgPw">تغيير كلمة السر</button></div>'}
 async function callAdmin(body){var ss=await sb.auth.getSession(),tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;if(!tk)throw new Error('انتهت الجلسة، سجّل الدخول من جديد');var r=await sb.functions.invoke(APP_CONFIG.adminFunction||'admin-users',{body:body,headers:{Authorization:'Bearer '+tk}}),d=r.data;if(r.error||!d||d.error)throw new Error((d&&d.error)||(r.error&&r.error.message)||'خطأ غير معروف');return d}
 var PERMS=[['people.delete','حذف المخدومين'],['followup.edit_any','تعديل أي افتقاد'],['followup.delete_any','حذف أي افتقاد'],['data.import','النسخ الاحتياطي والاستيراد']];
 function users(){
