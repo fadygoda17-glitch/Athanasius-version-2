@@ -1135,7 +1135,28 @@ function qrSheet(){
 var scanner=null,scanBusy=false,lastScan='';
 async function stopScan(){if(scanner){try{await scanner.stop()}catch(e){}try{scanner.clear()}catch(e){}scanner=null}closeQr()}
 var scanMode='member';
+var scanAudio=null;
+function scanSound(kind){
+ try{
+  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!scanAudio)scanAudio=new AC();
+  if(scanAudio.state==='suspended')scanAudio.resume();
+  if(kind==='warm')return;
+  var t0=scanAudio.currentTime;
+  var notes=kind==='ok'?[[880,0],[1318.5,.12]]:kind==='dup'?[[587.3,0]]:[[220,0],[196,.15]];
+  notes.forEach(function(n){
+   var o=scanAudio.createOscillator(),g=scanAudio.createGain();
+   o.type='sine';o.frequency.value=n[0];
+   g.gain.setValueAtTime(0.0001,t0+n[1]);
+   g.gain.exponentialRampToValueAtTime(0.35,t0+n[1]+0.02);
+   g.gain.exponentialRampToValueAtTime(0.0001,t0+n[1]+0.28);
+   o.connect(g);g.connect(scanAudio.destination);
+   o.start(t0+n[1]);o.stop(t0+n[1]+0.3);
+  });
+ }catch(e){}
+}
 function startScan(){
+ scanSound('warm');
  if(typeof Html5Qrcode==='undefined'){toast('مكتبة Scan لم تُحمّل، تأكد من الإنترنت وحدّث الصفحة.');return}
  qrOverlay('<h2 style="margin:0 0 4px">Scan QR '+(scanMode==='servant'?'حضور الخدام':'الحضور')+'</h2><p style="color:#667;margin:0 0 10px">'+esc(scanMode==='servant'?sselTitle:selTitle)+' — '+esc(scanMode==='servant'?ssel:sel)+'</p><div id="qrreader" style="width:100%"></div><p id="scanmsg" style="min-height:24px;font-weight:bold"></p><button class="btn ghost" id="scanstop">إيقاف الكاميرا</button>');
  document.getElementById('scanstop').onclick=stopScan;
@@ -1148,22 +1169,22 @@ async function onScan(txt){
  var id=String(txt||'').trim().replace(/^ATH1:/,'');
  var p=S.people.find(function(x){return x.id===id});
  var m=document.getElementById('scanmsg');
- if(!p){if(m)m.textContent='الكود ده مش تابع لمخدوم متسجل عندنا.';return}
+ if(!p){if(m)m.textContent='الكود ده مش تابع لمخدوم متسجل عندنا.';scanSound('err');return}
  if(lastScan===id+sel+selTitle)return;
  scanBusy=true;lastScan=id+sel+selTitle;
  try{
   var s=S.sessions.find(function(x){return x.meeting_date===sel&&x.title===selTitle});
   var already=s&&attMap()[s.id]&&attMap()[s.id][id];
-  if(already){if(m)m.textContent='⚠️ '+p.full_name+' متسجل حاضر أصلًا.'}
+  if(already){if(m)m.textContent='⚠️ '+p.full_name+' متسجل حاضر أصلًا.';scanSound('dup')}
   else{
    var r=await sb.rpc('save_attendance',{p_date:sel,p_title:selTitle,p_meeting:curMeeting,p_changes:[{person_id:id,present:true}]});
    if(r.error)throw r.error;
    if(r.data)mySess[r.data]=1;
    if(m)m.textContent='✅ اتسجل حضور '+p.full_name;
-   if(navigator.vibrate)navigator.vibrate(120);
+   scanSound('ok');if(navigator.vibrate)navigator.vibrate(120);
    await Promise.all([loadOne('sessions'),loadOne('records')]);
   }
- }catch(e){lastScan='';if(m)m.textContent='تعذّر التسجيل: '+((e&&e.message)||e)}
+ }catch(e){lastScan='';if(m)m.textContent='تعذّر التسجيل: '+((e&&e.message)||e);scanSound('err')}
  setTimeout(function(){scanBusy=false},900);
 }
 
@@ -1171,21 +1192,21 @@ async function onScanServant(txt){
  var id=String(txt||'').trim().replace(/^SRV1:/,'');
  var p=S.profiles.find(function(x){return x.id===id&&!x.is_super});
  var m=document.getElementById('scanmsg');
- if(!p){if(m)m.textContent='الكود ده مش تابع لخادم متسجل عندنا.';return}
+ if(!p){if(m)m.textContent='الكود ده مش تابع لخادم متسجل عندنا.';scanSound('err');return}
  if(lastScan==='S'+id+ssel+sselTitle)return;
  scanBusy=true;lastScan='S'+id+ssel+sselTitle;
  try{
   var s=(S.ssessions||[]).find(function(x){return x.meeting_date===ssel&&x.title===sselTitle});
   var already=s&&(S.srecords||[]).some(function(r){return r.session_id===s.id&&r.servant_id===id&&r.present});
-  if(already){if(m)m.textContent='⚠️ '+p.full_name+' متسجل حاضر أصلًا.'}
+  if(already){if(m)m.textContent='⚠️ '+p.full_name+' متسجل حاضر أصلًا.';scanSound('dup')}
   else{
    var r=await sb.rpc('save_servant_attendance',{p_date:ssel,p_title:sselTitle,p_meeting:curMeeting,p_changes:[{servant_id:id,present:true}]});
    if(r.error)throw r.error;
    if(m)m.textContent='✅ اتسجل حضور '+p.full_name;
-   if(navigator.vibrate)navigator.vibrate(120);
+   scanSound('ok');if(navigator.vibrate)navigator.vibrate(120);
    await Promise.all([loadOne('ssessions'),loadOne('srecords')]);paint(true);
   }
- }catch(e){lastScan='';if(m)m.textContent='تعذّر التسجيل: '+((e&&e.message)||e)}
+ }catch(e){lastScan='';if(m)m.textContent='تعذّر التسجيل: '+((e&&e.message)||e);scanSound('err')}
  setTimeout(function(){scanBusy=false},900);
 }
 
