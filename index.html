@@ -288,9 +288,48 @@ function birthdayHtml(p){
  if(!isBirthday(p))return '';
  return '<div class="bday-banner"><div class="bals">🎈🎉🎈🎊🎈</div><div class="cake">🎂</div>'
  +'<h2>الخدمة بتقولك كل سنة وانت طيب<br>وربنا يفرح قلبك ويبارك حياتك</h2>'
- +'<div class="bals">🎈🎊🎈🎉🎈</div></div>';
+ +'<div class="bals">🎈🎊🎈🎉🎈</div>'
+ +'<button class="btn" id="bdayPlay" style="margin-top:14px;background:#fff;color:#c2185b;font-size:17px;padding:10px 26px">🎵 اسمع أغنية عيد ميلادك</button></div>';
 }
-var bdayTimer=null;
+var bdayTimer=null,bdayAudio=null,bdayPlaying=false;
+function playBirthdaySong(){
+ if(bdayPlaying&&bdayAudio){bdayAudio.close();bdayAudio=null;bdayPlaying=false;
+  var b0=document.getElementById('bdayPlay');if(b0)b0.textContent='🎵 اسمع أغنية عيد ميلادك';return}
+ var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ var ctx=new AC();bdayAudio=ctx;bdayPlaying=true;
+ var btn=document.getElementById('bdayPlay');if(btn)btn.textContent='⏹️ وقّف الأغنية';
+ var N={G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99};
+ var song=[['G4',.75],['G4',.25],['A4',1],['G4',1],['C5',1],['B4',2],
+           ['G4',.75],['G4',.25],['A4',1],['G4',1],['D5',1],['C5',2],
+           ['G4',.75],['G4',.25],['G5',1],['E5',1],['C5',1],['B4',1],['A4',2],
+           ['F5',.75],['F5',.25],['E5',1],['C5',1],['D5',1],['C5',3]];
+ var beat=0.42,t0=ctx.currentTime+0.08,total=0;
+ var note=function(freq,start,dur,vol,type){
+  var o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type||'triangle';o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,start);
+  g.gain.exponentialRampToValueAtTime(vol,start+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+  o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+dur+0.05);
+ };
+ for(var rep2=0;rep2<2;rep2++){
+  var cur=t0+total;
+  song.forEach(function(s){
+   var d=s[1]*beat;
+   note(N[s[0]],cur,d*0.95,0.32);
+   note(N[s[0]]*2,cur,d*0.95,0.07,'sine');
+   note(N[s[0]]/2,cur,d*0.95,0.10,'sine');
+   cur+=d;
+  });
+  total+=song.reduce(function(a,s){return a+s[1]},0)*beat+0.6;
+ }
+ setTimeout(function(){bdayPlaying=false;
+  var b=document.getElementById('bdayPlay');if(b)b.textContent='🎵 اسمعها تاني';
+  if(bdayAudio===ctx){ctx.close();bdayAudio=null}},total*1000+300);
+}
+document.addEventListener('click',function(e){
+ if(e.target&&e.target.id==='bdayPlay')playBirthdaySong();
+});
 function birthdayFx(p){
  var on=isBirthday(p);
  document.body.classList.toggle('bday',on);
