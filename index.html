@@ -293,39 +293,38 @@ function birthdayHtml(p){
 }
 var bdayTimer=null,bdayAudio=null,bdayPlaying=false;
 function playBirthdaySong(){
- if(bdayPlaying&&bdayAudio){bdayAudio.close();bdayAudio=null;bdayPlaying=false;
-  var b0=document.getElementById('bdayPlay');if(b0)b0.textContent='🎵 اسمع أغنية عيد ميلادك';return}
- var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
- var ctx=new AC();bdayAudio=ctx;bdayPlaying=true;
- var btn=document.getElementById('bdayPlay');if(btn)btn.textContent='⏹️ وقّف الأغنية';
- var N={G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99};
- var song=[['G4',.75],['G4',.25],['A4',1],['G4',1],['C5',1],['B4',2],
-           ['G4',.75],['G4',.25],['A4',1],['G4',1],['D5',1],['C5',2],
-           ['G4',.75],['G4',.25],['G5',1],['E5',1],['C5',1],['B4',1],['A4',2],
-           ['F5',.75],['F5',.25],['E5',1],['C5',1],['D5',1],['C5',3]];
- var beat=0.42,t0=ctx.currentTime+0.08,total=0;
- var note=function(freq,start,dur,vol,type){
-  var o=ctx.createOscillator(),g=ctx.createGain();
-  o.type=type||'triangle';o.frequency.value=freq;
-  g.gain.setValueAtTime(0.0001,start);
-  g.gain.exponentialRampToValueAtTime(vol,start+0.03);
-  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
-  o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+dur+0.05);
+ var btn=document.getElementById('bdayPlay');
+ if(bdayPlaying){try{speechSynthesis.cancel()}catch(e){}
+  if(bdayAudio){bdayAudio.close();bdayAudio=null}
+  bdayPlaying=false;if(btn)btn.textContent='🎵 اسمع أغنية عيد ميلادك';return}
+ bdayPlaying=true;if(btn)btn.textContent='⏹️ وقّف الأغنية';
+ var P={G4:1,A4:1.12,B4:1.26,C5:1.33,D5:1.5,E5:1.68,F5:1.78,G5:2};
+ var lines=[
+  [['Happy','G4'],['birthday','G4'],['to','A4'],['you','G4'],['','C5'],['','B4']],
+  [['Happy','G4'],['birthday','G4'],['to','A4'],['you','G4'],['','D5'],['','C5']],
+  [['Happy','G4'],['birthday','G4'],['dear','G5'],['friend','E5'],['','C5'],['','B4'],['','A4']],
+  [['Happy','F5'],['birthday','F5'],['to','E5'],['you','C5'],['','D5'],['','C5']]
+ ];
+ var flat=[];
+ lines.forEach(function(l){l.forEach(function(s){if(s[0])flat.push(s)})});
+ var voices=[];try{voices=speechSynthesis.getVoices()}catch(e){}
+ var voice=voices.filter(function(v){return /^en/i.test(v.lang)&&/female|zira|samantha|google us english/i.test(v.name)})[0]
+        ||voices.filter(function(v){return /^en/i.test(v.lang)})[0]||null;
+ var idx=0,round=0;
+ var next=function(){
+  if(!bdayPlaying)return;
+  if(idx>=flat.length){round++;idx=0;
+   if(round>=2){bdayPlaying=false;var b=document.getElementById('bdayPlay');
+    if(b)b.textContent='🎵 اسمعها تاني';return}}
+  var s=flat[idx++],u=new SpeechSynthesisUtterance(s[0]);
+  u.lang='en-US';if(voice)u.voice=voice;
+  u.pitch=P[s[1]];u.rate=s[0]==='you'?0.55:0.72;u.volume=1;
+  u.onend=function(){setTimeout(next,s[0]==='you'?650:90)};
+  u.onerror=function(){setTimeout(next,120)};
+  speechSynthesis.speak(u);
  };
- for(var rep2=0;rep2<2;rep2++){
-  var cur=t0+total;
-  song.forEach(function(s){
-   var d=s[1]*beat;
-   note(N[s[0]],cur,d*0.95,0.32);
-   note(N[s[0]]*2,cur,d*0.95,0.07,'sine');
-   note(N[s[0]]/2,cur,d*0.95,0.10,'sine');
-   cur+=d;
-  });
-  total+=song.reduce(function(a,s){return a+s[1]},0)*beat+0.6;
- }
- setTimeout(function(){bdayPlaying=false;
-  var b=document.getElementById('bdayPlay');if(b)b.textContent='🎵 اسمعها تاني';
-  if(bdayAudio===ctx){ctx.close();bdayAudio=null}},total*1000+300);
+ try{speechSynthesis.cancel()}catch(e){}
+ setTimeout(next,80);
 }
 document.addEventListener('click',function(e){
  if(e.target&&e.target.id==='bdayPlay')playBirthdaySong();
