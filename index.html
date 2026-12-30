@@ -293,11 +293,11 @@ var LOAD={
  mem:function(){return sb.from('member_accounts').select('*').then(function(r){return r.error?[]:r.data})},
  ssessions:function(){return sb.from('servant_attendance_sessions').select('*').eq('meeting_id',curMeeting).order('meeting_date',{ascending:false}).then(function(r){return r.error?[]:r.data})},
  srecords:function(){return sb.from('servant_attendance_records').select('*').then(function(r){return r.error?[]:r.data})},
- questions:function(){return sb.rpc('get_servant_questions').then(function(r){return r.error?[]:(r.data||[])})}
+ questions:function(){return sb.rpc('get_servant_questions').then(function(r){if(r.error){toast('تعذّر تحميل الأسئلة: '+(r.error.message||''));return S?S.questions:[]}return r.data||[]})}
 };
 var TMAP={people:'people',attendance_sessions:'sessions',attendance_records:'records',follow_up_records:'visits',activity_logs:'logs',profiles:'profiles',access_requests:'reqs',member_accounts:'mem',member_questions:'questions',servant_attendance_sessions:'ssessions',servant_attendance_records:'srecords'};
 async function loadOne(k){try{var old=k==='sessions'?S.sessions.map(function(x){return x.id}):null,oldR=k==='reqs'?S.reqs.map(function(x){return x.id}):null;S[k]=await LOAD[k]();if(old){var nw=S.sessions.filter(function(x){return old.indexOf(x.id)<0&&!mySess[x.id]});if(nw.length)toast('سُجّل حضور «'+nw[0].title+'» بتاريخ '+nw[0].meeting_date+' من خادم آخر.')}if(k==='profiles')await refreshMe();if(oldR&&S.reqOk){var nr=S.reqs.filter(function(x){return x.status==='pending'&&oldR.indexOf(x.id)<0});if(nr.length)toast('طلب انضمام جديد: '+nr[0].full_name)}paint()}catch(e){err(e)}}
-function scopeFilter(){var pids={},sids={};S.people.forEach(function(p){pids[p.id]=1});S.sessions.forEach(function(s){sids[s.id]=1});S.records=S.records.filter(function(x){return sids[x.session_id]});S.visits=S.visits.filter(function(x){return pids[x.person_id]});S.mem=S.mem.filter(function(x){return pids[x.person_id]});S.questions=S.questions.filter(function(x){return pids[x.person_id]})}
+function scopeFilter(){var pids={},sids={};S.people.forEach(function(p){pids[p.id]=1});S.sessions.forEach(function(s){sids[s.id]=1});S.records=S.records.filter(function(x){return sids[x.session_id]});S.visits=S.visits.filter(function(x){return pids[x.person_id]});S.mem=S.mem.filter(function(x){return pids[x.person_id]});S.questions=S.questions.filter(function(x){return x.meeting_id===curMeeting})}
 async function loadAllData(){var ks=Object.keys(LOAD);try{var r=await Promise.all(ks.map(function(k){return LOAD[k]()}));ks.forEach(function(k,i){S[k]=r[i]});scopeFilter();await refreshMe()}catch(e){err(e)}}
 async function refreshMe(){var p=S.profiles.find(function(x){return x.id===me.id});if(p){me=p;if(!p.is_active){await logout();return}await computePerms()}}
 async function computePerms(){
@@ -335,7 +335,7 @@ function tabs(){var t=[['home','الرئيسية'],['people','أسماء الم�
 function shell(){
  root.innerHTML=brandHtml()+'<div class="layout"><nav id="nav" aria-label="التنقل"></nav><div class="content"><div class="userbar"><span id="who"></span>'+(me.is_super?'<select id="meetSel" style="width:auto;margin:0">'+Object.keys(MEETINGS).map(function(k){return '<option value="'+k+'"'+(curMeeting===k?' selected':'')+'>'+MEETINGS[k]+'</option>'}).join('')+'</select>':'')+'<span id="st"></span><button class="btn ghost sm" id="out">خروج</button></div><main id="app"></main></div></div>';
  document.getElementById('out').onclick=logout;var ms=document.getElementById('meetSel');if(ms)ms.onchange=async function(){curMeeting=ms.value;localStorage.setItem('curMeeting',curMeeting);editId=confirmId=userEdit=null;await loadAllData();shell();route()};
- document.getElementById('nav').onclick=function(e){var b=e.target.closest('button'),t=b&&b.dataset.t;if(t){tab=t;editId=confirmId=userEdit=null;clearHash();paint(true);window.scrollTo(0,0)}};
+ document.getElementById('nav').onclick=async function(e){var b=e.target.closest('button'),t=b&&b.dataset.t;if(t){tab=t;editId=confirmId=userEdit=null;clearHash();if(t==='questions')await loadOne('questions');paint(true);window.scrollTo(0,0)}};
  var a=document.getElementById('app');a.addEventListener('click',onClick);a.addEventListener('change',onChange);a.addEventListener('input',onInput);
  if(!window.__hr){window.__hr=1;window.addEventListener('hashchange',route)}
  a.addEventListener('focusout',function(){setTimeout(function(){if(dirty&&!typing()){paint()}},200)});
@@ -347,7 +347,7 @@ function paint(force,pre){
  if(!force&&typing()){dirty=true;return}
  dirty=false;
  document.getElementById('who').textContent=(me.gender==='female'?'الخادمة ':'الخادم ')+me.full_name+(me.is_super?' (مسؤول عام)':me.role_key==='admin'?' (مسؤول)':'');
- document.getElementById('nav').innerHTML=tabs().map(function(t){return '<button data-t="'+t[0]+'" class="'+((tab===t[0]||(tab==='person'&&t[0]==='people')||(tab==='staff'&&t[0]==='users'))?'on':'')+'">'+ico(t[0])+'<span>'+t[1]+'</span>'+(t[0]==='questions'&&S.questions&&S.questions.filter(function(x){return !x.answer}).length?'<i class="badge">'+S.questions.filter(function(x){return !x.answer}).length+'</i>':'')+(t[0]==='req'&&pendingCount()?'<i class="badge">'+pendingCount()+'</i>':'')+'</button>'}).join('');
+ document.getElementById('nav').innerHTML=tabs().map(function(t){return '<button data-t="'+t[0]+'" class="'+((tab===t[0]||(tab==='person'&&t[0]==='people')||(tab==='staff'&&t[0]==='users'))?'on':'')+'">'+ico(t[0])+'<span>'+t[1]+'</span>'+(t[0]==='questions'&&S.questions&&S.questions.filter(function(x){return !x.answer&&x.meeting_id===curMeeting}).length?'<i class="badge">'+S.questions.filter(function(x){return !x.answer&&x.meeting_id===curMeeting}).length+'</i>':'')+(t[0]==='req'&&pendingCount()?'<i class="badge">'+pendingCount()+'</i>':'')+'</button>'}).join('');
  var q=(document.getElementById('q')||{}).value||'';
  document.getElementById('app').innerHTML='<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn sm ghost" id="pagepdf">🖨️ PDF الصفحة دي</button></div>'+({home:home,people:function(){return people(q)},att:att,satt:satt,prev:prevMeetings,visits:function(){return visits(pre)},questions:questionsView,log:logv,data:data,users:users,me:mine,person:personPage,staff:staffPage,req:reqsView}[tab]||home)();
 }
@@ -1028,7 +1028,7 @@ function onInput(e){if(e.target.id==='saq'){var sv=e.target.value;sattQ=sv;paint
 
 /* ---- أسئلة المخدومين + PDF ---- */
 function questionsView(){
- var l=S.questions||[];
+ var l=(S.questions||[]).filter(function(q){return q.meeting_id===curMeeting});
  return '<div class="card"><h2>💬 أسئلة المخدومين ('+l.length+')</h2><p class="muted">سؤال «كل الخدام» بيوصلك من غير اسم اللي بعته، أبونا موريس بس هو اللي يقدر يشوف الاسم. وسؤال أبونا موريس بيوصله هو بس.</p>'
  +(l.length?'<div class="gx-list">'+l.map(function(q){var nm=q.person_name||'مخدوم (الاسم مخفي)';
   return '<div class="pl-card"><div class="pl-av">'+esc(nm.trim().charAt(0))+'</div><div class="pl-main"><b class="pl-name">'+esc(nm)+'</b>'
@@ -1069,7 +1069,7 @@ function pdfPage(){
   return printPdf('أسماء الخدام',['#','الاسم','الدور','الموبايل','عيد الميلاد','الحالة','مرات حضور الخدام','افتقادات سجلها'],
    sortAr(S.profiles.filter(function(x){return !x.is_super})).map(function(x,i){return [i+1,x.full_name,x.role_key||'',x.phone||'',bdText(x),x.is_active?'مفعّل':'موقوف',sc[x.id]||0,vc[x.id]||0]}));}
  if(tab==='questions')return printPdf('اسأل سؤال',['التاريخ','المخدوم','موجه إلى','السؤال','الرد'],
-  (S.questions||[]).map(function(q){return [String(q.created_at||'').slice(0,10),q.person_name||'الاسم مخفي',q.target==='father'?'أبونا موريس بس':'كل الخدام',q.question,q.answer||'لسه مستني الرد']}));
+  (S.questions||[]).filter(function(q){return q.meeting_id===curMeeting}).map(function(q){return [String(q.created_at||'').slice(0,10),q.person_name||'الاسم مخفي',q.target==='father'?'أبونا موريس بس':'كل الخدام',q.question,q.answer||'لسه مستني الرد']}));
  if(tab==='visits')return pdfVisits();
  if(tab==='prev'){var cn=sessCounts();
   return printPdf('الاجتماعات السابقة',['التاريخ','الاجتماع','حاضر مخدومين','إجمالي المخدومين'],
