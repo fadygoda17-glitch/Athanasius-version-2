@@ -334,7 +334,7 @@ var ICO={home:'M3 11l9-8 9 8M5 10v10h14V10',people:'M16 8a4 4 0 1 1-8 0 4 4 0 0 
 function ico(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(ICO[k]||ICO.home)+'"/></svg>'}
 function tabs(){var t=[['home','الرئيسية'],['people','أسماء المخدومين'],['att','حضور المخدومين'],['questions','اسأل سؤال'],['visits','الافتقاد']];if(can('users.manage'))t.push(['users','أسماء الخدام'],['satt','حضور الخدام'],['prev','الاجتماعات السابقة'],['req','طلبات الانضمام']);t.push(['log','سجل النشاط'],['me','حسابي']);if(can('data.import'))t.push(['data','نسخة احتياطية']);return t}
 var navStack=[];
-function pushNav(){navStack.push({tab:tab,viewId:viewId,prevTab:prevTab});if(navStack.length>50)navStack.shift();try{history.pushState({appBack:1},'')}catch(e){}}
+function pushNav(noHist){navStack.push({tab:tab,viewId:viewId,prevTab:prevTab});if(navStack.length>50)navStack.shift();if(!noHist)try{history.pushState({appBack:1},'',location.pathname+location.search)}catch(e){}}
 function goBack(){
  var pdf=document.getElementById('pdfov');if(pdf){pdf.remove();return}
  var qr=document.getElementById('qrov');if(qr){if(typeof stopScan==='function')stopScan();qr.remove();return}
@@ -661,8 +661,8 @@ function acctCard(p){
 function clearHash(){if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 function route(){
  if(!S||!me)return;var h=location.hash.replace('#','');
- if(h.indexOf('person-')===0){if(tab!=='person'){pushNav();if(tab!=='staff')prevTab=tab}viewId=h.slice(7);tab='person'}
- else if(h.indexOf('staff-')===0){if(tab!=='staff'){pushNav();if(tab!=='person')prevTab=tab}viewId=h.slice(6);tab='staff'}
+ if(h.indexOf('person-')===0){if(tab!=='person'){pushNav(true);if(tab!=='staff')prevTab=tab}viewId=h.slice(7);tab='person'}
+ else if(h.indexOf('staff-')===0){if(tab!=='staff'){pushNav(true);if(tab!=='person')prevTab=tab}viewId=h.slice(6);tab='staff'}
  else if(tab==='person'||tab==='staff'){tab=prevTab||'people'}
  paint(true);window.scrollTo(0,0);
 }
@@ -916,6 +916,10 @@ function data(){
 /* ---------- الأحداث ---------- */
 function val(id){return document.getElementById(id).value}
 async function onClick(e){
+ var lnk=e.target.closest?e.target.closest('a[href^="#person-"],a[href^="#staff-"]'):null;
+ if(lnk){e.preventDefault();var hh=lnk.getAttribute('href').slice(1),isP=hh.indexOf('person-')===0;
+  if(tab!==(isP?'person':'staff')){pushNav();if(tab!=='person'&&tab!=='staff')prevTab=tab}
+  viewId=hh.slice(7);tab=isP?'person':'staff';editId=confirmId=userEdit=null;paint(true);window.scrollTo(0,0);return}
  var d=e.target.dataset,id=e.target.id;
  try{
  if(d.af){attF=d.af;paint(true);return}
