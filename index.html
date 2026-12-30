@@ -308,17 +308,22 @@ function bdayPopAt(x,y,txt){
   o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.11);
  }catch(e){}
 }
+var bdaySong=null;
 function playBirthdaySong(){
- var btn=document.getElementById('bdayPlay'),box=document.getElementById('bdayYt');
- if(!box&&btn){box=document.createElement('div');box.id='bdayYt';
-  box.style.cssText='position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';
-  btn.parentNode.appendChild(box)}
- if(bdayPlaying){if(box)box.innerHTML='';bdayPlaying=false;
-  if(btn)btn.textContent='🎵 اسمع أغنية عيد ميلادك';return}
+ var btn=document.getElementById('bdayPlay');
+ if(bdayPlaying){if(bdaySong){bdaySong.pause();bdaySong.currentTime=0}
+  bdayPlaying=false;if(btn)btn.textContent='🎵 اسمع أغنية عيد ميلادك';return}
+ if(!bdaySong){bdaySong=new Audio('birthday.mp3');bdaySong.preload='auto';
+  bdaySong.onended=function(){bdayPlaying=false;
+   var b=document.getElementById('bdayPlay');if(b)b.textContent='🎵 اسمعها تاني'};
+  bdaySong.onerror=function(){bdayPlaying=false;
+   var b=document.getElementById('bdayPlay');if(b)b.textContent='🎵 اسمع أغنية عيد ميلادك';
+   toast('ملف الأغنية birthday.mp3 مش موجود جنب الموقع لسه')};
+ }
  bdayPlaying=true;if(btn)btn.textContent='⏹️ وقّف الأغنية';
- if(box)box.innerHTML='<iframe width="1" height="1" style="display:block;border:0" '
-  +'src="https://www.youtube-nocookie.com/embed/q8ZuKERc_m4?autoplay=1&rel=0&playsinline=1" '
-  +'title="Happy Birthday" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+ bdaySong.play().catch(function(){bdayPlaying=false;
+  if(btn)btn.textContent='🎵 اسمع أغنية عيد ميلادك';
+  toast('ملف الأغنية birthday.mp3 مش موجود جنب الموقع لسه')});
 }
 document.addEventListener('click',function(e){
  if(e.target&&e.target.id==='bdayPlay')playBirthdaySong();
