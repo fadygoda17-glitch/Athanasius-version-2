@@ -1164,7 +1164,7 @@ async function onClick(e){
   var em=val('nem').trim().toLowerCase(),nn=val('nnm').trim(),pw=val('npw');
   if(!nn||!/^\S+@\S+\.\S+$/.test(em)||pw.length<8){toast('اكتب الاسم وإيميلًا صحيحًا وكلمة سر 8 حروف على الأقل.');return}
   e.target.disabled=true;
-  try{await callAdmin({action:'create',email:em,full_name:nn,gender:val('ngd'),password:pw,meeting_id:curMeeting});shownPw={name:nn,email:em,password:pw};await loadOne('profiles');paint(true);toast('اتضاف الخادم في '+MEETINGS[curMeeting])}
+  try{var cr=await callAdmin({action:'create',email:em,full_name:nn,gender:val('ngd'),password:pw,meeting_id:curMeeting});shownPw={name:nn,email:em,password:pw};await loadOne('profiles');paint(true);toast('الدالة ردت: '+(cr&&cr.meeting?MEETINGS[cr.meeting]||cr.meeting:'من غير اجتماع'))}
   catch(x){toast('تعذّر إنشاء الحساب: '+x.message)}
   e.target.disabled=false;
  }
