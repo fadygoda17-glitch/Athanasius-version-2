@@ -465,7 +465,7 @@ function loginView(msg){
  go.onclick=doLogin;document.getElementById('pw').onkeydown=function(e){if(e.key==='Enter')doLogin()};
  if(document.getElementById('su'))document.getElementById('su').onclick=function(e){e.preventDefault();signUpView()};
 }
-async function logout(){try{if(S&&S.ch)sb.removeChannel(S.ch)}catch(e){}await sb.auth.signOut();S=null;me=null;loginView()}
+async function logout(){try{if(S&&S.ch)sb.removeChannel(S.ch)}catch(e){}try{localStorage.removeItem('offlineCache')}catch(e){}await sb.auth.signOut();S=null;me=null;loginView()}
 
 /* ---------- تحميل البيانات ---------- */
 async function all(t,f){var out=[],i=0;for(;;){var r=await f(sb.from(t).select('*')).range(i,i+999);if(r.error)throw r.error;out=out.concat(r.data);if(r.data.length<1000)break;i+=1000}return out}
@@ -1164,7 +1164,7 @@ async function onClick(e){
   var em=val('nem').trim().toLowerCase(),nn=val('nnm').trim(),pw=val('npw');
   if(!nn||!/^\S+@\S+\.\S+$/.test(em)||pw.length<8){toast('اكتب الاسم وإيميلًا صحيحًا وكلمة سر 8 حروف على الأقل.');return}
   e.target.disabled=true;
-  try{await callAdmin({action:'create',email:em,full_name:nn,gender:val('ngd'),password:pw});shownPw={name:nn,email:em,password:pw};await loadOne('profiles');paint(true)}
+  try{await callAdmin({action:'create',email:em,full_name:nn,gender:val('ngd'),password:pw,meeting_id:curMeeting});shownPw={name:nn,email:em,password:pw};await loadOne('profiles');paint(true)}
   catch(x){toast('تعذّر إنشاء الحساب: '+x.message)}
   e.target.disabled=false;
  }
